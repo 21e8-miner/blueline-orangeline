@@ -183,6 +183,37 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
 
+        if path in ("/api/charts", "/charts"):
+            raw = (qs.get("symbols") or qs.get("s") or [""])[0]
+            symbols = [s.strip().upper() for s in raw.split(",") if s.strip()]
+            if not symbols:
+                self._json({"error": "missing symbols"}, 400)
+                return
+            interval = (qs.get("interval") or ["1m"])[0]
+            range_ = (qs.get("range") or ["5d"])[0]
+            t0 = time.time()
+            charts = {}
+            # sequential with short cache reuse — yfinance is happier than stampeding
+            for sym in symbols:
+                data, err, via = get_chart(sym, interval, range_)
+                if err or not data:
+                    charts[sym] = {"error": err or "empty", "symbol": sym}
+                else:
+                    charts[sym] = {
+                        "symbol": sym,
+                        "source": via,
+                        "chart": data.get("chart"),
+                    }
+            self._json(
+                {
+                    "charts": charts,
+                    "requested": len(symbols),
+                    "ok": sum(1 for v in charts.values() if not v.get("error")),
+                    "elapsed_ms": int((time.time() - t0) * 1000),
+                }
+            )
+            return
+
         if path in ("/api/chart", "/chart"):
             sym = (qs.get("symbol") or qs.get("s") or [""])[0].strip().upper()
             if not sym:

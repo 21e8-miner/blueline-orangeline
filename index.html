@@ -178,7 +178,7 @@ table.ledger th.sorted{color:var(--ink)}
   </div>
   <div class="ctl">
     <label>&nbsp;</label>
-    <button id="scanbtn" onclick="scan()">Scan</button>
+    <button id="scanbtn" type="button">Scan</button>
   </div>
   <div class="ctl">
     <label>&nbsp;</label>
@@ -337,29 +337,48 @@ function setFeedBadge(){
   else { el.classList.add("dead"); el.textContent = "no feed"; }
 }
 
+function chartResultFromPayload(j){
+  // Accept either raw Yahoo {chart:{result:[...]}} or our relay {chart:{result:[...]}} / {result:[...]}
+  if (!j) return null;
+  if (j.chart && j.chart.result && j.chart.result[0]) return j.chart.result[0];
+  if (j.result && j.result[0]) return j.result[0];
+  return null;
+}
+
 async function fetchChart(sym){
   const t0 = performance.now();
-  // 1) local relay
   if (API_BASE === null && FEED_MODE === "unknown") await probeBackend();
+
+  // 1) local relay
   if (API_BASE){
     try{
       const ctl = new AbortController();
-      const to = setTimeout(() => ctl.abort(), 20000);
-      const r = await fetch(API_BASE + "/api/chart?symbol=" + encodeURIComponent(sym) + "&interval=1m&range=5d", { signal: ctl.signal, cache: "no-store" });
+      const to = setTimeout(() => ctl.abort(), 45000);
+      const r = await fetch(
+        API_BASE + "/api/chart?symbol=" + encodeURIComponent(sym) + "&interval=1m&range=5d",
+        { signal: ctl.signal, cache: "no-store" }
+      );
       clearTimeout(to);
-      if (r.ok){
-        const j = await r.json();
-        const res = j && j.chart && j.chart.result && j.chart.result[0];
-        if (res && res.timestamp && res.timestamp.length){
-          FEED_MODE = "local"; setFeedBadge();
-          return { result: res, proxy: "local-relay", ms: Math.round(performance.now() - t0) };
-        }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok){
+        throw new Error(j.error || ("local HTTP " + r.status));
       }
-    }catch(e){ API_BASE = null; FEED_MODE = "proxy"; setFeedBadge(); }
+      const res = chartResultFromPayload(j);
+      if (res && res.timestamp && res.timestamp.length){
+        FEED_MODE = "local"; setFeedBadge();
+        return { result: res, proxy: j.source || "local-relay", ms: Math.round(performance.now() - t0) };
+      }
+      throw new Error(j.error || "local empty chart");
+    }catch(e){
+      // keep API_BASE — transient yfinance blips shouldn't force dead proxies
+      console.warn("local chart fail", sym, e);
+      throw e; // surface real error; do not silently fall through to dead proxies mid-scan
+    }
   }
-  // 2) public proxies (fallback)
+
+  // 2) public proxies only when no local relay at all
   const url = YROOT + encodeURIComponent(sym) + YQS;
-  let lastErr = "all proxies failed";
+  let lastErr = "all proxies failed (open http://127.0.0.1:8780 via python3 server.py)";
   for (const p of PROXIES){
     try{
       const ctl = new AbortController();
@@ -368,15 +387,35 @@ async function fetchChart(sym){
       clearTimeout(to);
       if (!res.ok){ lastErr = p.name + ": HTTP " + res.status; continue; }
       const j = await res.json();
-      const r = j && j.chart && j.chart.result && j.chart.result[0];
+      const r = chartResultFromPayload(j);
       if (!r || !r.timestamp || !r.timestamp.length){ lastErr = p.name + ": empty chart"; continue; }
       FEED_MODE = "proxy"; setFeedBadge();
       return { result: r, proxy: p.name, ms: Math.round(performance.now() - t0) };
     }catch(e){ lastErr = p.name + ": " + (e.name === "AbortError" ? "timeout" : e.message); }
   }
-  FEED_MODE = API_BASE ? "local" : "dead";
-  setFeedBadge();
+  FEED_MODE = "dead"; setFeedBadge();
   throw new Error(lastErr);
+}
+
+/** Prefer one multi-symbol request when local relay supports /api/charts */
+async function fetchChartsBatch(syms){
+  if (!API_BASE) return null;
+  try{
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 120000);
+    const r = await fetch(
+      API_BASE + "/api/charts?symbols=" + encodeURIComponent(syms.join(",")) + "&interval=1m&range=5d",
+      { signal: ctl.signal, cache: "no-store" }
+    );
+    clearTimeout(to);
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j || !j.charts) return null;
+    return j;
+  }catch(e){
+    console.warn("batch fail", e);
+    return null;
+  }
 }
 
 /* ============ parsing & series ============ */
@@ -512,11 +551,34 @@ function parseEarnings(){ return new Set(document.getElementById("erlist").value
 function opts(){ return {gapMin:Math.max(0,parseFloat(document.getElementById("gapmin").value)||0),
                          K:Math.max(1,parseInt(document.getElementById("kconf").value)||3),
                          anchor:document.getElementById("anchor").value}; }
+async function processSymbolPayload(s, result, proxy, ms, o){
+  try{
+    if (!result) throw new Error("empty chart result");
+    const bars = parseBars(result);
+    if (!bars.length) throw new Error("0 bars after parse");
+    const a = analyze(s, bars, o);
+    return {
+      model: a,
+      prov: {
+        sym: s, proxy, ms, bars: bars.length,
+        sess: a.error ? "—" : (a.d1 + " → " + a.d0),
+        lastbar: bars.length ? (bars[bars.length-1].d + " " + bars[bars.length-1].hm) : "—",
+        status: a.error ? ("ERROR: " + a.error) : "ok"
+      }
+    };
+  }catch(e){
+    return {
+      model: { sym: s, error: e.message || String(e) },
+      prov: { sym:s, proxy: proxy||"—", ms: ms||"—", bars:0, sess:"—", lastbar:"—", status: "FAIL: " + (e.message||e) }
+    };
+  }
+}
+
 async function scan(){
   if(SCANNING) return;
   const syms=parseWatch(); if(!syms.length){ setStatus("Watchlist is empty.",true); return; }
   SCANNING=true;
-  const btn=document.getElementById("scanbtn"); btn.disabled=true;
+  const btn=document.getElementById("scanbtn"); if(btn) btn.disabled=true;
   const o=opts(); ER_SET=parseEarnings();
   saveSettings();
   const results=new Array(syms.length), prov=new Array(syms.length);
@@ -524,38 +586,71 @@ async function scan(){
   setProgress(0);
   document.getElementById("pulsedot")?.classList.add("on");
   if (API_BASE === null) await probeBackend();
-  const lanes = Math.min(FEED_MODE === "local" ? 8 : 4, syms.length);
-  setStatus(`Fetching ${syms.length} via ${FEED_MODE === "local" ? "local relay" : "proxies"} · ${lanes} lanes…`);
-  async function worker(){
-    while(true){
-      const my=nextIdx++; if(my>=syms.length) return;
-      const s=syms[my];
-      try{
-        const {result,proxy,ms}=await fetchChart(s);
-        const bars=parseBars(result);
-        const a=analyze(s,bars,o);
-        results[my]=a;
-        prov[my]={sym:s,proxy,ms,bars:bars.length,
-                   sess:a.error?"—":`${a.d1} → ${a.d0}`,
-                   lastbar:bars.length?`${bars[bars.length-1].d} ${bars[bars.length-1].hm}`:"—",
-                   status:a.error?("ERROR: "+a.error):"ok"};
-      }catch(e){
-        results[my]={sym:s,error:e.message};
-        prov[my]={sym:s,proxy:"—",ms:"—",bars:0,sess:"—",lastbar:"—",status:"FETCH FAILED: "+e.message};
-      }
-      doneCount++;
-      setProgress(doneCount/syms.length);
-      setStatus(`Fetched ${doneCount}/${syms.length}…`);
-      // progressive render for perceived speed
-      if (doneCount === 1 || doneCount % 3 === 0 || doneCount === syms.length){
-        MODEL = results.filter(r => r != null);
-        renderSummary();
-        renderLedger();
+
+  function paintPartial(){
+    MODEL = results.map((r,i) => r || { sym: syms[i], error: "pending…" });
+    renderSummary();
+    renderLedger();
+  }
+
+  try{
+    // Fast path: batch endpoint
+    let usedBatch = false;
+    if (API_BASE){
+      setStatus("Batch-fetching " + syms.length + " symbols via local relay…");
+      const batch = await fetchChartsBatch(syms);
+      if (batch && batch.charts){
+        usedBatch = true;
+        const t0 = performance.now();
+        for (let i=0;i<syms.length;i++){
+          const s = syms[i];
+          const item = batch.charts[s];
+          if (!item || item.error){
+            results[i] = { sym:s, error: (item && item.error) || "missing from batch" };
+            prov[i] = { sym:s, proxy:"batch", ms:batch.elapsed_ms||"—", bars:0, sess:"—", lastbar:"—", status:"FETCH FAILED: "+((item&&item.error)||"missing") };
+          } else {
+            const res = chartResultFromPayload(item) || chartResultFromPayload({ chart: item.chart }) || (item.result && item.result[0] ? item : null);
+            // item shape: {chart:{result:[...]}} or full yahoo
+            let chartRes = null;
+            if (item.chart && item.chart.result) chartRes = item.chart.result[0];
+            else if (item.result) chartRes = item.result[0];
+            else chartRes = chartResultFromPayload(item);
+            const out = await processSymbolPayload(s, chartRes, item.source || "batch", item.elapsed_ms || batch.elapsed_ms || Math.round(performance.now()-t0), o);
+            results[i] = out.model;
+            prov[i] = out.prov;
+          }
+          doneCount++;
+          setProgress(doneCount/syms.length);
+          if (doneCount === 1 || doneCount % 4 === 0 || doneCount === syms.length) paintPartial();
+        }
+        FEED_MODE = "local"; setFeedBadge();
       }
     }
-  }
-  try{
-    await Promise.all(Array.from({length:lanes},worker));
+
+    if (!usedBatch){
+      const lanes = Math.min(API_BASE ? 6 : 3, syms.length);
+      setStatus(`Fetching ${syms.length} via ${API_BASE ? "local relay" : "public proxies"} · ${lanes} lanes…`);
+      async function worker(){
+        while(true){
+          const my=nextIdx++; if(my>=syms.length) return;
+          const s=syms[my];
+          try{
+            const {result,proxy,ms}=await fetchChart(s);
+            const out = await processSymbolPayload(s, result, proxy, ms, o);
+            results[my]=out.model; prov[my]=out.prov;
+          }catch(e){
+            results[my]={sym:s,error:e.message||String(e)};
+            prov[my]={sym:s,proxy:"—",ms:"—",bars:0,sess:"—",lastbar:"—",status:"FETCH FAILED: "+(e.message||e)};
+          }
+          doneCount++;
+          setProgress(doneCount/syms.length);
+          setStatus(`Fetched ${doneCount}/${syms.length}…`);
+          if (doneCount === 1 || doneCount % 3 === 0 || doneCount === syms.length) paintPartial();
+        }
+      }
+      await Promise.all(Array.from({length:lanes},worker));
+    }
+
     MODEL=results; renderSummary(); renderLedger(); renderProv(prov);
     const okOnes=MODEL.filter(m=>!m.error);
     document.getElementById("csvbtn").disabled = okOnes.length===0;
@@ -684,7 +779,7 @@ function renderLedger(){
   const fc = document.getElementById("filtercount");
   if (fc) fc.textContent = sorted.length + " / " + MODEL.length + " shown";
   if (!sorted.length){
-    tb.innerHTML = `<tr><td colspan="14" class="dim" style="text-align:left">No rows match this filter.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="14" class="dim" style="text-align:left">No rows match this filter. Set filter to All or press Scan.</td></tr>`;
     return;
   }
   for(const m of sorted){
@@ -894,6 +989,9 @@ document.addEventListener("keydown", e => {
   }
 });
 
+window.scan = scan;
+document.getElementById("scanbtn")?.addEventListener("click", () => scan());
+
 (async function boot(){
   loadSettings();
   await probeBackend();
@@ -901,14 +999,16 @@ document.addEventListener("keydown", e => {
   if (document.getElementById("auto")?.checked){
     document.getElementById("auto").dispatchEvent(new Event("change"));
   }
-  if (document.getElementById("autoscan")?.checked){
-    scan();
+  const hasLocal = FEED_MODE === "local" && API_BASE;
+  if (!hasLocal){
+    setStatus("<b>No local chart relay.</b> Public CORS proxies usually fail. In a terminal run:<br><code>cd ~/Desktop/blueline-orangeline && python3 server.py</code><br>then open <code>http://127.0.0.1:8780/</code> (not the GitHub Pages URL) and press Scan.", true);
+    FEED_MODE = "dead"; setFeedBadge();
   } else {
-    setStatus("Ready. Press <b>Scan</b> or <span class=\"kbd\">S</span>. " +
-      (FEED_MODE === "local"
-        ? "Local chart relay detected — fast path on."
-        : "No local relay — run <code>python3 server.py</code> for speed, or Scan via public proxies."));
+    setStatus("Local relay on — scanning…");
+    // Always auto-scan when local backend is healthy — empty table is never useful
+    scan();
   }
+  if (document.getElementById("autoscan")) document.getElementById("autoscan").checked = true;
 })();
 </script>
 </body>
