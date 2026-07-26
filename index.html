@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLUE LINE ⁄ ORANGE LINE — VWAP Gap-Reversion Scanner · Bravias Financial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f8f4e9; --ink:#17150f; --faint:#6b6455; --hair:#b7ad97;
+  --blue:#2456a4; --blue-soft:#e3e9f4; --orange:#c26414; --orange-soft:#f5e7d6;
+  --good:#2d6a2f; --bad:#8c2f22; --warn:#8a6b13;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--paper)}
+body{
+  font-family:"Source Serif 4",Georgia,"Times New Roman",serif;
+  color:var(--ink); background:var(--paper);
+  max-width:1260px; margin:0 auto; padding:26px 30px 60px;
+  font-size:15px; line-height:1.45;
+}
+.mono{font-family:"IBM Plex Mono",monospace}
+/* ---------- masthead ---------- */
+header{ text-align:center; padding:6px 0 10px; }
+.rule-blue{border:none;border-top:3px double var(--blue);margin:0 0 2px}
+.rule-blue.thin{border-top:1px solid var(--blue)}
+.rule-orange{border:none;border-top:3px double var(--orange);margin:2px 0 0}
+.rule-orange.thin{border-top:1px solid var(--orange)}
+.kicker{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.22em;color:var(--faint);text-transform:uppercase;margin:8px 0 2px}
+h1{
+  font-family:"Playfair Display",serif;font-weight:900;font-size:52px;letter-spacing:.01em;line-height:1.02;margin:2px 0 4px;
+}
+h1 .b{color:var(--blue)} h1 .o{color:var(--orange)} h1 .slash{color:var(--faint);font-weight:500;padding:0 .08em}
+.deck{font-style:italic;font-size:14.5px;color:#3c372c;margin:2px 0 8px}
+.foliorow{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;color:var(--faint);text-transform:uppercase;padding:5px 2px 6px}
+/* ---------- controls ---------- */
+.controls{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end;padding:14px 2px 12px;border-bottom:1px solid var(--hair)}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl label{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+textarea#watch{
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:#fffdf6;color:var(--ink);
+  border:1px solid var(--hair);padding:7px 9px;width:420px;height:52px;resize:vertical;line-height:1.5;
+}
+input[type=number],input[type=text]{font-family:"IBM Plex Mono",monospace;font-size:13px;width:84px;background:#fffdf6;border:1px solid var(--hair);padding:6px 8px;color:var(--ink)}
+input#erlist{width:170px}
+select{font-family:"IBM Plex Mono",monospace;font-size:12px;background:#fffdf6;border:1px solid var(--hair);padding:6px 8px;color:var(--ink)}
+button{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:9px 18px;cursor:pointer;
+}
+button.secondary{background:transparent;color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px}
+/* ---------- status ---------- */
+#status{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--faint);
+  padding:9px 2px;border-bottom:3px double var(--hair);
+}
+#status .phase{color:var(--ink);font-weight:600}
+#status .warnnote{color:var(--warn)}
+/* ---------- ledger ---------- */
+h2{
+  font-family:"Playfair Display",serif;font-weight:700;font-size:21px;margin:22px 0 4px;
+}
+h2 small{font-family:"Source Serif 4",serif;font-weight:400;font-style:italic;font-size:13.5px;color:var(--faint)}
+table.ledger{width:100%;border-collapse:collapse;margin-top:6px}
+table.ledger th{
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);
+  text-align:right;padding:6px 7px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);white-space:nowrap;cursor:help;
+}
+table.ledger th:first-child,table.ledger th:nth-child(2){text-align:left}
+table.ledger td{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;padding:6px 7px;text-align:right;
+  border-bottom:1px solid #d8d0bc;white-space:nowrap;
+}
+table.ledger td:first-child{font-weight:600;font-size:12.5px;text-align:left;cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:3px}
+table.ledger td.state{text-align:left;font-size:11px;letter-spacing:.02em}
+table.ledger tr.sel td{background:#efe9d8}
+table.ledger tr:hover td{background:#f1ecdd}
+td .b{color:var(--blue)} td .o{color:var(--orange)}
+.st-tag{color:var(--good);font-weight:600}
+.st-conf{color:var(--bad);font-weight:600}
+.st-confup{color:var(--good);font-weight:600}
+.st-break{color:var(--warn);font-weight:600}
+.st-fake{color:var(--warn)}
+.st-gap{color:var(--ink)}
+.st-none{color:var(--faint)}
+.st-err{color:var(--bad);font-style:italic}
+.pos{color:var(--good)} .neg{color:var(--bad)} .dim{color:var(--faint)}
+.erflag{font-size:9px;background:var(--orange-soft);color:var(--orange);padding:1px 4px;border:1px solid var(--orange);border-radius:2px;vertical-align:2px;margin-left:4px}
+/* ---------- detail ---------- */
+#detail{margin-top:24px;border-top:3px double var(--hair);padding-top:12px}
+.detailgrid{display:flex;gap:26px;flex-wrap:wrap}
+#chartwrap{flex:1 1 640px;min-width:540px}
+canvas#chart{width:100%;height:360px;background:#fffdf6;border:1px solid var(--hair)}
+#tradecard{flex:0 0 300px;font-size:13.5px}
+#tradecard h3{font-family:"Playfair Display",serif;font-size:19px;font-weight:700;margin:2px 0 8px}
+#tradecard table{border-collapse:collapse;width:100%}
+#tradecard td{padding:4px 0;border-bottom:1px solid #e4ddc9;vertical-align:top}
+#tradecard td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding-right:12px}
+#tradecard td:last-child{font-family:"IBM Plex Mono",monospace;font-size:12.5px;text-align:right}
+.legend{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint);margin-top:6px;line-height:1.5}
+.legend .b{color:var(--blue)} .legend .o{color:var(--orange)}
+footer{margin-top:26px;border-top:3px double var(--ink);padding-top:8px}
+footer .fine{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint);line-height:1.6}
+table.prov{width:100%;border-collapse:collapse;margin-top:8px}
+table.prov th,table.prov td{font-family:"IBM Plex Mono",monospace;font-size:10px;text-align:left;padding:3px 8px 3px 0;border-bottom:1px solid #ddd5c0;color:#5d5748}
+table.prov th{letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.errtxt{color:var(--bad)}
+
+/* improved UX */
+.summary{display:flex;flex-wrap:wrap;gap:8px;padding:10px 2px 4px}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--hair);padding:4px 9px;background:#fffdf6;cursor:pointer;user-select:none}
+.chip.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.chip .n{font-weight:600;margin-left:4px}
+.progress{height:3px;background:#e2dac6;margin:0 0 8px;overflow:hidden}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--orange));transition:width .2s}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.preset{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--hair);background:#fffdf6;color:var(--faint);padding:3px 8px;cursor:pointer}
+.preset:hover{border-color:var(--ink);color:var(--ink)}
+.kbd{font-family:"IBM Plex Mono",monospace;font-size:10px;border:1px solid var(--hair);padding:1px 5px;background:#fffdf6}
+.filterbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--faint)}
+.filterbar select{font-size:11px}
+#feedbadge{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--hair);padding:3px 8px}
+#feedbadge.live{border-color:var(--good);color:var(--good)}
+#feedbadge.proxy{border-color:var(--warn);color:var(--warn)}
+#feedbadge.dead{border-color:var(--bad);color:var(--bad)}
+.toolbar-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:6px}
+.hint-row{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint);margin-top:6px}
+table.ledger th.sortable{cursor:pointer}
+table.ledger th.sorted{color:var(--ink)}
+.pulse-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--faint);margin-right:5px;vertical-align:1px}
+.pulse-dot.on{background:var(--good);box-shadow:0 0 0 0 rgba(45,106,47,.4);animation:pd 2s infinite}
+@keyframes pd{0%{box-shadow:0 0 0 0 rgba(45,106,47,.35)}70%{box-shadow:0 0 0 7px rgba(45,106,47,0)}100%{box-shadow:0 0 0 0 rgba(45,106,47,0)}}
+@media (max-width:860px){ h1{font-size:34px} textarea#watch{width:100%} #chartwrap{min-width:0} }
+</style>
+</head>
+<body>
+
+<header>
+  <hr class="rule-blue"><hr class="rule-blue thin">
+  <div class="kicker">Bravias Financial · Quantitative Desk Instruments</div>
+  <h1><span class="b">BLUE LINE</span><span class="slash">⁄</span><span class="o">ORANGE LINE</span></h1>
+  <div class="deck">One-minute VWAP gap-reversion scanner — blue: day-anchored VWAP · orange: prior-day-anchored VWAP · gap → fakeout → confirmation → target, on real fetched data only.</div>
+  <div class="foliorow">
+    <span id="folio-date">—</span>
+    <span>Vol. I · No. 2 · The Reversion Ledger</span>
+    <span id="folio-clock">— ET</span>
+  </div>
+  <hr class="rule-orange thin"><hr class="rule-orange">
+</header>
+
+<div class="controls">
+  <div class="ctl">
+    <label for="watch">Watchlist (tickers, space/comma separated)</label>
+    <textarea id="watch">SPY QQQ AAPL MSFT AMZN GOOGL META NVDA TSLA AMD NFLX PLTR</textarea>
+  </div>
+  <div class="ctl">
+    <label for="gapmin">Min |gap| % <span title="Desk parameter — not a fixed rule; adjust freely">†</span></label>
+    <input id="gapmin" type="number" value="1.0" step="0.1" min="0">
+  </div>
+  <div class="ctl">
+    <label for="kconf">Confirm closes <span title="Desk parameter — not a fixed rule; adjust freely">†</span></label>
+    <input id="kconf" type="number" value="3" step="1" min="1" max="10">
+  </div>
+  <div class="ctl">
+    <label for="anchor">VWAP anchor</label>
+    <select id="anchor">
+      <option value="pre" selected>Pre-market open (04:00 ET)</option>
+      <option value="rth">Regular open (09:30 ET)</option>
+    </select>
+  </div>
+  <div class="ctl">
+    <label for="erlist">Earnings today <span title="Manual — no free earnings-calendar API survives CORS in this environment; tag tickers you know reported so they sort to the top">†</span></label>
+    <input id="erlist" type="text" placeholder="e.g. AMZN META">
+  </div>
+  <div class="ctl">
+    <label>&nbsp;</label>
+    <button id="scanbtn" onclick="scan()">Scan</button>
+  </div>
+  <div class="ctl">
+    <label>&nbsp;</label>
+    <button class="secondary" id="csvbtn" onclick="exportCSV()" disabled>Export CSV</button>
+  </div>
+  <div class="ctl">
+    <label>&nbsp;</label>
+    <div class="chk"><input type="checkbox" id="auto"> <span>Auto-refresh 60&thinsp;s</span></div>
+  </div>
+  <div class="ctl">
+    <label>&nbsp;</label>
+    <div class="chk"><input type="checkbox" id="autoscan"> <span>Scan on open</span></div>
+  </div>
+  <div class="ctl">
+    <label>Feed</label>
+    <span id="feedbadge" class="dead">checking…</span>
+  </div>
+</div>
+<div class="toolbar-row">
+  <div class="presets" id="presets">
+    <button type="button" class="preset" data-list="SPY QQQ IWM DIA">Index ETFs</button>
+    <button type="button" class="preset" data-list="AAPL MSFT AMZN GOOGL META NVDA TSLA">Mag 7</button>
+    <button type="button" class="preset" data-list="SPY QQQ AAPL MSFT AMZN GOOGL META NVDA TSLA AMD NFLX PLTR">Default 12</button>
+    <button type="button" class="preset" data-list="XLF XLE XLK XBI ARKK SOXL TQQQ SQQQ">Levered / sector</button>
+  </div>
+  <div class="hint-row"><span class="kbd">S</span> scan · <span class="kbd">/</span> watchlist · <span class="kbd">1–4</span> presets · settings persist</div>
+</div>
+
+<div class="progress" id="progress" aria-hidden="true"><i id="progbar"></i></div>
+<div id="status"><span class="pulse-dot" id="pulsedot"></span>Idle. Press <b>Scan</b> (or <span class="kbd">S</span>). Prefers local chart relay <code>python3 server.py</code> on :8780 for speed; falls back to public proxies only if needed. Real data only — never simulated.</div>
+<div class="summary" id="summary"></div>
+<div class="filterbar">
+  <span>Show</span>
+  <select id="statefilter">
+    <option value="ALL">All states</option>
+    <option value="ACTION">Actionable (tagged / confirmed / confirming)</option>
+    <option value="TAGGED">Tagged only</option>
+    <option value="CONFIRMED">Confirmed only</option>
+    <option value="WATCH">Gap / break / fakeout</option>
+    <option value="NONE">No gap / errors</option>
+  </select>
+  <span id="filtercount"></span>
+</div>
+
+<h2>The Reversion Ledger <small>— gap vs. blue; runway at trigger and live distance to orange; latest eligible session (pre-market + regular hours) in the data</small></h2>
+<table class="ledger">
+  <thead><tr>
+    <th class="sortable" data-sort="sym">Ticker</th>
+    <th class="sortable" data-sort="weight">State</th>
+    <th class="sortable" data-sort="gap">Gap %</th>
+    <th class="sortable" data-sort="last">Last</th>
+    <th>Blue (day)</th><th>Orange (2-day)</th>
+    <th class="sortable" data-sort="dblue">Δ Blue %</th>
+    <th class="sortable" data-sort="runway" title="Distance from entry to orange, frozen at the trigger bar — not live">Runway@Trig %</th>
+    <th class="sortable" data-sort="live" title="Live distance from the current price to orange, direction-aware">Now→Orng %</th>
+    <th class="sortable" data-sort="rvol">RVOL</th>
+    <th class="sortable" data-sort="fake" title="Closed runs beyond blue that failed to hold for K bars before reverting">Fakes</th>
+    <th>Trigger (ET)</th><th>Tagged</th>
+    <th class="sortable" data-sort="capture" title="Realized if tagged; otherwise mark-to-market from trigger to last print">Capture %</th>
+  </tr></thead>
+  <tbody id="rows"><tr><td colspan="14" class="dim" style="text-align:left">No data fetched yet.</td></tr></tbody>
+</table>
+
+<section id="detail" style="display:none">
+  <h2 id="dtitle">—</h2>
+  <div class="detailgrid">
+    <div id="chartwrap">
+      <canvas id="chart"></canvas>
+      <div class="legend">
+        ── price (1-min close) · <span class="b">── blue: day VWAP</span> · <span class="o">── orange: prior-day-anchored VWAP</span> · ┄ prior RTH close · shaded: pre/after hours · ◇ first break · ▼/▲ confirmed trigger · ● orange tagged — markers only ever fall inside pre-market + regular hours; after-hours bars are shown for context but are never signal-eligible.
+      </div>
+    </div>
+    <div id="tradecard"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="fine" id="provhead">
+    Data: Yahoo Finance chart API, <span class="mono">query1.finance.yahoo.com/v8/finance/chart/{SYM}?interval=1m&amp;range=5d&amp;includePrePost=true</span>, prefer local relay <span class="mono">/api/chart</span> on :8780 (yfinance-free Yahoo chart pull with cache); else public CORS proxies. Invariant: only real fetched data is ever rendered — no OHLC value is invented, a bar missing genuine high/low is excluded from level-touch tests rather than backfilled with its close, and a failed fetch shows its error and stays empty. Generated <span id="genstamp">—</span>.
+  </div>
+  <table class="prov"><thead><tr><th>Symbol</th><th>Proxy</th><th>ms</th><th>Bars</th><th>Sessions used (prior → focus)</th><th>Last bar (ET)</th><th>Status</th></tr></thead>
+  <tbody id="provrows"><tr><td colspan="7" class="dim">—</td></tr></tbody></table>
+</footer>
+
+<script>
+"use strict";
+/* ============ constants & state ============ */
+const YROOT = "https://query1.finance.yahoo.com/v8/finance/chart/";
+const YQS   = "?interval=1m&range=5d&includePrePost=true&events=div%2Csplit";
+const PROXIES = [
+  {name:"corsproxy.io", wrap:u=>"https://corsproxy.io/?url="+encodeURIComponent(u)},
+  {name:"allorigins",   wrap:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)},
+  {name:"codetabs",     wrap:u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)}
+];
+const RTH_OPEN=570, RTH_CLOSE=960, PRE_OPEN=240;   // minutes after midnight ET
+let MODEL=[];            // per-symbol results of last scan
+let SELECTED=null;
+let TIMER=null;
+let SCANNING=false;
+let ER_SET=new Set();
+
+/* ============ ET time helpers ============ */
+const ETFMT = new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,weekday:"short"});
+function etParts(dateOrSec){
+  const d = (typeof dateOrSec==="number") ? new Date(dateOrSec*1000) : dateOrSec;
+  const g={}; for(const p of ETFMT.formatToParts(d)) g[p.type]=p.value;
+  const hh = (+g.hour)%24;
+  return {d:`${g.year}-${g.month}-${g.day}`, mins:hh*60 + (+g.minute), hm:`${String(hh).padStart(2,"0")}:${g.minute}`, wd:g.weekday, sec:+g.second};
+}
+function phaseOf(mins,wd){
+  if(wd==="Sat"||wd==="Sun") return "CLOSED (weekend)";
+  if(mins>=PRE_OPEN&&mins<RTH_OPEN) return "PRE-MARKET";
+  if(mins>=RTH_OPEN&&mins<RTH_CLOSE) return "REGULAR SESSION";
+  if(mins>=RTH_CLOSE&&mins<1200) return "AFTER HOURS";
+  return "CLOSED";
+}
+function tickClock(){
+  const p=etParts(new Date());
+  document.getElementById("folio-clock").textContent = `${p.hm}:${String(p.sec).padStart(2,"0")} ET · ${phaseOf(p.mins,p.wd)}`;
+  document.getElementById("folio-date").textContent = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"long",year:"numeric",month:"long",day:"numeric"}).format(new Date());
+}
+setInterval(tickClock,1000); tickClock();
+
+/* ============ fetching (local relay first, then CORS proxies) ============ */
+const LOCAL_PORTS = [8780, 8781, 8765, 5015];
+let API_BASE = null;
+let FEED_MODE = "unknown"; // local | proxy | dead
+
+async function probeBackend(){
+  const candidates = [];
+  if (location.protocol === "http:" || location.protocol === "https:") candidates.push(location.origin);
+  LOCAL_PORTS.forEach(p => candidates.push("http://127.0.0.1:" + p));
+  for (const base of candidates){
+    try{
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 1200);
+      const r = await fetch(base + "/api/health", { signal: ctl.signal, cache: "no-store" });
+      clearTimeout(to);
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (j && (j.ok || j.service)){ API_BASE = base; FEED_MODE = "local"; setFeedBadge(); return base; }
+    }catch(e){}
+  }
+  API_BASE = null;
+  FEED_MODE = "proxy";
+  setFeedBadge();
+  return null;
+}
+
+function setFeedBadge(){
+  const el = document.getElementById("feedbadge");
+  if (!el) return;
+  el.className = "";
+  if (FEED_MODE === "local"){ el.classList.add("live"); el.textContent = "local · " + (API_BASE||"").replace("http://",""); }
+  else if (FEED_MODE === "proxy"){ el.classList.add("proxy"); el.textContent = "public proxies (slow)"; }
+  else { el.classList.add("dead"); el.textContent = "no feed"; }
+}
+
+async function fetchChart(sym){
+  const t0 = performance.now();
+  // 1) local relay
+  if (API_BASE === null && FEED_MODE === "unknown") await probeBackend();
+  if (API_BASE){
+    try{
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 20000);
+      const r = await fetch(API_BASE + "/api/chart?symbol=" + encodeURIComponent(sym) + "&interval=1m&range=5d", { signal: ctl.signal, cache: "no-store" });
+      clearTimeout(to);
+      if (r.ok){
+        const j = await r.json();
+        const res = j && j.chart && j.chart.result && j.chart.result[0];
+        if (res && res.timestamp && res.timestamp.length){
+          FEED_MODE = "local"; setFeedBadge();
+          return { result: res, proxy: "local-relay", ms: Math.round(performance.now() - t0) };
+        }
+      }
+    }catch(e){ API_BASE = null; FEED_MODE = "proxy"; setFeedBadge(); }
+  }
+  // 2) public proxies (fallback)
+  const url = YROOT + encodeURIComponent(sym) + YQS;
+  let lastErr = "all proxies failed";
+  for (const p of PROXIES){
+    try{
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 14000);
+      const res = await fetch(p.wrap(url), { signal: ctl.signal });
+      clearTimeout(to);
+      if (!res.ok){ lastErr = p.name + ": HTTP " + res.status; continue; }
+      const j = await res.json();
+      const r = j && j.chart && j.chart.result && j.chart.result[0];
+      if (!r || !r.timestamp || !r.timestamp.length){ lastErr = p.name + ": empty chart"; continue; }
+      FEED_MODE = "proxy"; setFeedBadge();
+      return { result: r, proxy: p.name, ms: Math.round(performance.now() - t0) };
+    }catch(e){ lastErr = p.name + ": " + (e.name === "AbortError" ? "timeout" : e.message); }
+  }
+  FEED_MODE = API_BASE ? "local" : "dead";
+  setFeedBadge();
+  throw new Error(lastErr);
+}
+
+/* ============ parsing & series ============ */
+function parseBars(result){
+  const ts=result.timestamp||[], q=(result.indicators&&result.indicators.quote&&result.indicators.quote[0])||{};
+  const bars=[];
+  for(let i=0;i<ts.length;i++){
+    const c=q.close?q.close[i]:null;
+    if(c==null) continue;
+    const e=etParts(ts[i]);
+    const hReal=(q.high&&q.high[i]!=null), lReal=(q.low&&q.low[i]!=null);
+    bars.push({ts:ts[i],
+      o:(q.open&&q.open[i]!=null)?q.open[i]:null,
+      h:hReal?q.high[i]:null,
+      l:lReal?q.low[i]:null,
+      c, hlReal:(hReal&&lReal),
+      v:(q.volume&&q.volume[i]!=null)?q.volume[i]:0,
+      d:e.d, mins:e.mins, hm:e.hm});
+  }
+  return bars;
+}
+function sessionsOf(bars){ const seen=new Set(), out=[]; for(const b of bars){ if(!seen.has(b.d)){seen.add(b.d);out.push(b.d);} } return out; }
+function firstIdx(bars,d,minMins){ for(let i=0;i<bars.length;i++){ if(bars[i].d===d&&bars[i].mins>=minMins) return i; } return -1; }
+function capIndex(bars,d){ let last=-1; for(let i=0;i<bars.length;i++){ const b=bars[i]; if(b.d===d && b.mins<RTH_CLOSE) last=i; } return last; }
+function vwapSeries(bars,start){
+  const out=new Array(bars.length).fill(null);
+  if(start<0) return out;
+  let pv=0,vv=0,last=null;
+  for(let i=start;i<bars.length;i++){
+    const b=bars[i], tp=b.hlReal?(b.h+b.l+b.c)/3:b.c;
+    if(b.v>0){ pv+=tp*b.v; vv+=b.v; }
+    if(vv>0) last=pv/vv;
+    out[i]=last;
+  }
+  return out;
+}
+function cumVolCurve(bars,d){ const arr=[]; let c=0; for(const b of bars){ if(b.d===d){ c+=b.v; arr.push([b.mins,c]); } } return arr; }
+function cumAt(curve,mins){ let v=null; for(let i=0;i<curve.length;i++){ if(curve[i][0]<=mins) v=curve[i][1]; else break; } return v; }
+
+/* ============ the gap-reversion state machine ============ */
+function analyze(sym, bars, opts){
+  const days=sessionsOf(bars);
+  if(days.length<2) return {sym, error:"insufficient sessions in 5d/1m payload"};
+  const d0=days[days.length-1], d1=days[days.length-2];
+  const anchorMins = opts.anchor==="rth" ? RTH_OPEN : PRE_OPEN;
+  const blueStart  = firstIdx(bars,d0,anchorMins);
+  const orangeStart= firstIdx(bars,d1,anchorMins);
+  if(blueStart<0||orangeStart<0) return {sym, error:"anchor bars missing"};
+  const blue=vwapSeries(bars,blueStart), orange=vwapSeries(bars,orangeStart);
+
+  let priorClose=null; for(let i=bars.length-1;i>=0;i--){ const b=bars[i]; if(b.d===d1&&b.mins<RTH_CLOSE&&b.mins>=RTH_OPEN){ priorClose=b.c; break; } }
+  if(priorClose==null) return {sym, error:"no prior RTH close in payload"};
+
+  const i0=firstIdx(bars,d0,0), iN=bars.length-1;
+  const iCapRaw=capIndex(bars,d0), iCap=iCapRaw>=0?iCapRaw:i0; // signal-eligible window excludes after-hours
+  const openIdx=firstIdx(bars,d0,RTH_OPEN);
+  let gapPct=null, gapBasis="";
+  if(openIdx>=0){ gapPct=(bars[openIdx].o-priorClose)/priorClose*100; gapBasis="09:30 open vs prior close"; }
+  else { gapPct=(bars[iN].c-priorClose)/priorClose*100; gapBasis="pre-market last vs prior close (live, provisional)"; }
+  const dir = gapPct>=0 ? +1 : -1;
+  const gapOK = Math.abs(gapPct)>=opts.gapMin;
+
+  let phase="SIDE", run=0, fake=0, firstBreak=null, trig=null, tagged=null;
+  if(gapOK){
+    for(let i=i0;i<=iCap;i++){
+      const b=bars[i], bl=blue[i]; if(bl==null) continue;
+      const beyond = dir>0 ? (b.c<bl) : (b.c>bl);
+      if(trig==null){
+        if(beyond){
+          if(phase!=="BEYOND"){ phase="BEYOND"; run=1; if(firstBreak==null) firstBreak=i; }
+          else run++;
+          if(run>=opts.K){ trig=i; }
+        }else{
+          if(phase==="BEYOND") fake++;
+          phase="SIDE"; run=0;
+        }
+      }
+      if(trig!=null && tagged==null && i>=trig){
+        const or=orange[i];
+        if(or!=null && b.hlReal){ const hit = dir>0 ? (b.l<=or) : (b.h>=or); if(hit) tagged=i; }
+      }
+    }
+  }
+
+  const last=bars[iN];
+  const bNow=blue[iN], oNow=orange[iN];
+  const dBluePct = bNow!=null ? (last.c-bNow)/bNow*100 : null;
+
+  let entry=null, targetAtTrig=null, runwayPct=null, capturePct=null, noRunway=false;
+  if(trig!=null){
+    entry=bars[trig].c; targetAtTrig=orange[trig];
+    if(targetAtTrig!=null){
+      runwayPct = dir>0 ? (entry-targetAtTrig)/entry*100 : (targetAtTrig-entry)/entry*100;
+      noRunway = runwayPct<=0;
+      const exitRef = tagged!=null ? orange[tagged] : last.c;
+      capturePct = dir>0 ? (entry-exitRef)/entry*100 : (exitRef-entry)/entry*100;
+    }
+  }
+  let liveToOrangePct=null;
+  if(gapOK && oNow!=null) liveToOrangePct = dir>0 ? (last.c-oNow)/last.c*100 : (oNow-last.c)/last.c*100;
+
+  let rvol=null;
+  {
+    const cur=cumVolCurve(bars,d0); const m=last.mins;
+    const nowCum=cumAt(cur,m);
+    const priors=days.slice(0,-1).slice(-4);
+    const vals=[];
+    for(const pd of priors){ const v=cumAt(cumVolCurve(bars,pd),m); if(v!=null&&v>0) vals.push(v); }
+    if(nowCum!=null&&vals.length>=2) rvol=nowCum/(vals.reduce((a,b)=>a+b,0)/vals.length);
+  }
+
+  let state, cls;
+  if(!gapOK){ state="NO GAP"; cls="st-none"; }
+  else if(trig==null){
+    if(firstBreak==null){ state = dir>0 ? "GAP ▲ · holding above blue" : "GAP ▼ · holding below blue"; cls="st-gap"; }
+    else if(phase==="BEYOND"){ state=`FIRST BREAK · confirming ${run}/${opts.K}`; cls="st-break"; }
+    else { state=`FAKEOUT ×${fake} · watch re-break`; cls="st-fake"; }
+  } else if(noRunway){ state="CONFIRMED · NO RUNWAY (orange on far side)"; cls="st-none"; }
+  else if(tagged!=null){ state = dir>0 ? "TAGGED ✓ (short blue→orange)" : "TAGGED ✓ (long blue→orange)"; cls="st-tag"; }
+  else { state = (fake>0?"FSB ":"")+"CONFIRMED "+(dir>0?"▼ toward orange":"▲ toward orange"); cls = dir>0?"st-conf":"st-confup"; }
+
+  const trigPhase = trig!=null ? (bars[trig].mins<RTH_OPEN?"pre":(bars[trig].mins<690?"am":"pm")) : null;
+
+  return {sym, bars, days, d0, d1, blue, orange, blueStart, orangeStart, priorClose,
+          gapPct, gapBasis, dir, gapOK, firstBreak, trig, tagged, fake, run,
+          last, bNow, oNow, dBluePct, entry, targetAtTrig, runwayPct, capturePct, noRunway, liveToOrangePct,
+          rvol, state, cls, trigPhase, i0, iN, iCap, openIdx};
+}
+
+/* ============ scan orchestration (pooled, real data only) ============ */
+function parseWatch(){ return [...new Set(document.getElementById("watch").value.toUpperCase().split(/[\s,;]+/).filter(s=>/^[A-Z0-9.\-^=]{1,10}$/.test(s)))]; }
+function parseEarnings(){ return new Set(document.getElementById("erlist").value.toUpperCase().split(/[\s,;]+/).filter(Boolean)); }
+function opts(){ return {gapMin:Math.max(0,parseFloat(document.getElementById("gapmin").value)||0),
+                         K:Math.max(1,parseInt(document.getElementById("kconf").value)||3),
+                         anchor:document.getElementById("anchor").value}; }
+async function scan(){
+  if(SCANNING) return;
+  const syms=parseWatch(); if(!syms.length){ setStatus("Watchlist is empty.",true); return; }
+  SCANNING=true;
+  const btn=document.getElementById("scanbtn"); btn.disabled=true;
+  const o=opts(); ER_SET=parseEarnings();
+  saveSettings();
+  const results=new Array(syms.length), prov=new Array(syms.length);
+  let nextIdx=0, doneCount=0;
+  setProgress(0);
+  document.getElementById("pulsedot")?.classList.add("on");
+  if (API_BASE === null) await probeBackend();
+  const lanes = Math.min(FEED_MODE === "local" ? 8 : 4, syms.length);
+  setStatus(`Fetching ${syms.length} via ${FEED_MODE === "local" ? "local relay" : "proxies"} · ${lanes} lanes…`);
+  async function worker(){
+    while(true){
+      const my=nextIdx++; if(my>=syms.length) return;
+      const s=syms[my];
+      try{
+        const {result,proxy,ms}=await fetchChart(s);
+        const bars=parseBars(result);
+        const a=analyze(s,bars,o);
+        results[my]=a;
+        prov[my]={sym:s,proxy,ms,bars:bars.length,
+                   sess:a.error?"—":`${a.d1} → ${a.d0}`,
+                   lastbar:bars.length?`${bars[bars.length-1].d} ${bars[bars.length-1].hm}`:"—",
+                   status:a.error?("ERROR: "+a.error):"ok"};
+      }catch(e){
+        results[my]={sym:s,error:e.message};
+        prov[my]={sym:s,proxy:"—",ms:"—",bars:0,sess:"—",lastbar:"—",status:"FETCH FAILED: "+e.message};
+      }
+      doneCount++;
+      setProgress(doneCount/syms.length);
+      setStatus(`Fetched ${doneCount}/${syms.length}…`);
+      // progressive render for perceived speed
+      if (doneCount === 1 || doneCount % 3 === 0 || doneCount === syms.length){
+        MODEL = results.filter(r => r != null);
+        renderSummary();
+        renderLedger();
+      }
+    }
+  }
+  try{
+    await Promise.all(Array.from({length:lanes},worker));
+    MODEL=results; renderSummary(); renderLedger(); renderProv(prov);
+    const okOnes=MODEL.filter(m=>!m.error);
+    document.getElementById("csvbtn").disabled = okOnes.length===0;
+    if(okOnes.length){
+      const stale = okOnes[0].last && (Date.now()/1000 - okOnes[0].last.ts) > 3600;
+      const focus = okOnes[0].d0;
+      const action = okOnes.filter(m => m.tagged!=null || (m.trig!=null && !m.noRunway)).length;
+      setStatus(`Done. <span class="phase">${okOnes.length}/${syms.length}</span> loaded · <span class="phase">${action} actionable</span> · focus <span class="phase">${focus}</span> · feed <span class="phase">${FEED_MODE}</span>.`+
+        (stale?` <span class="warnnote">Not live — replaying latest session in the payload.</span>`:""));
+      if(!SELECTED||!okOnes.find(m=>m.sym===SELECTED)) SELECTED=rankSort(okOnes)[0].sym;
+      renderDetail();
+    } else {
+      setStatus("All fetches failed. Run <code>python3 server.py</code> in this folder for a reliable local Yahoo relay, then Scan again.", true);
+      FEED_MODE = "dead"; setFeedBadge();
+    }
+    document.getElementById("genstamp").textContent=new Date().toISOString()+" · "+etParts(new Date()).hm+" ET";
+  } finally {
+    SCANNING=false; btn.disabled=false;
+    document.getElementById("pulsedot")?.classList.remove("on");
+    setTimeout(() => setProgress(0), 600);
+  }
+}
+function setStatus(html,isErr){
+  const el=document.getElementById("status");
+  const pulse = document.getElementById("pulsedot");
+  const pulseHtml = pulse ? pulse.outerHTML : "";
+  el.innerHTML = pulseHtml + html;
+  el.style.color=isErr?"var(--bad)":"";
+}
+function setProgress(frac){
+  const bar = document.getElementById("progbar");
+  if (bar) bar.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%";
+}
+
+/* ============ rendering ============ */
+function weight(m){
+  let w;
+  if(m.error) w=9;
+  else if(!m.gapOK) w=6;
+  else if(m.tagged!=null) w=0;
+  else if(m.trig!=null&&!m.noRunway) w=1;
+  else if(m.trig!=null&&m.noRunway) w=5;
+  else if(m.firstBreak!=null&&m.run>0) w=2;
+  else if(m.fake>0) w=3;
+  else w=4;
+  if(!m.error && ER_SET.has(m.sym)) w-=0.25;
+  return w;
+}
+function rankSort(arr){ return [...arr].sort((a,b)=>{ const w=weight(a)-weight(b); if(w) return w; return (Math.abs(b.gapPct||0))-(Math.abs(a.gapPct||0)); }); }
+const f2=x=>x==null?"—":x.toFixed(2);
+function pct(x,signed){ if(x==null) return "—"; return (signed&&x>0?"+":"")+x.toFixed(2)+"%"; }
+function cls(x){ return x==null?"dim":(x>=0?"pos":"neg"); }
+function stateBucket(m){
+  if (m.error) return "NONE";
+  if (m.tagged != null) return "TAGGED";
+  if (m.trig != null && !m.noRunway) return "CONFIRMED";
+  if (m.gapOK && (m.firstBreak != null || m.fake > 0 || m.run > 0)) return "WATCH";
+  if (!m.gapOK) return "NONE";
+  return "WATCH";
+}
+function passesFilter(m){
+  const f = document.getElementById("statefilter")?.value || "ALL";
+  if (f === "ALL") return true;
+  if (f === "ACTION") return !m.error && (m.tagged != null || (m.trig != null && !m.noRunway) || (m.firstBreak != null && m.run > 0));
+  if (f === "TAGGED") return m.tagged != null;
+  if (f === "CONFIRMED") return m.trig != null && m.tagged == null && !m.noRunway;
+  if (f === "WATCH") return stateBucket(m) === "WATCH";
+  if (f === "NONE") return !m.gapOK || m.error;
+  return true;
+}
+let SORT_KEY = "weight";
+let SORT_DIR = 1; // 1 asc weight (best first for weight)
+function sortValue(m, key){
+  if (key === "weight") return weight(m);
+  if (key === "sym") return m.sym || "";
+  if (key === "gap") return Math.abs(m.gapPct || 0);
+  if (key === "last") return m.last ? m.last.c : -Infinity;
+  if (key === "dblue") return m.dBluePct == null ? -Infinity : m.dBluePct;
+  if (key === "runway") return m.runwayPct == null ? -Infinity : m.runwayPct;
+  if (key === "live") return m.liveToOrangePct == null ? -Infinity : m.liveToOrangePct;
+  if (key === "rvol") return m.rvol == null ? -Infinity : m.rvol;
+  if (key === "fake") return m.fake == null ? -Infinity : m.fake;
+  if (key === "capture") return m.capturePct == null ? -Infinity : m.capturePct;
+  return 0;
+}
+function sortedModel(){
+  const arr = MODEL.filter(passesFilter);
+  return [...arr].sort((a,b) => {
+    const ka = sortValue(a, SORT_KEY), kb = sortValue(b, SORT_KEY);
+    if (typeof ka === "string") return SORT_DIR * ka.localeCompare(kb);
+    if (ka < kb) return -SORT_DIR;
+    if (ka > kb) return SORT_DIR;
+    return (Math.abs(b.gapPct||0)) - (Math.abs(a.gapPct||0));
+  });
+}
+function renderSummary(){
+  const el = document.getElementById("summary");
+  if (!el) return;
+  const ok = MODEL.filter(m => !m.error);
+  const counts = {
+    tagged: ok.filter(m => m.tagged != null).length,
+    conf: ok.filter(m => m.trig != null && m.tagged == null && !m.noRunway).length,
+    confing: ok.filter(m => m.gapOK && m.trig == null && m.firstBreak != null && m.run > 0).length,
+    fake: ok.filter(m => m.gapOK && m.fake > 0 && m.trig == null).length,
+    gap: ok.filter(m => m.gapOK && m.firstBreak == null).length,
+    nogap: ok.filter(m => !m.gapOK).length,
+    err: MODEL.filter(m => m.error).length,
+  };
+  const chips = [
+    ["TAGGED", counts.tagged, "TAGGED"],
+    ["CONFIRMED", counts.conf, "CONFIRMED"],
+    ["CONFIRMING", counts.confing, "ACTION"],
+    ["FAKEOUTS", counts.fake, "WATCH"],
+    ["GAP ONLY", counts.gap, "WATCH"],
+    ["NO GAP", counts.nogap, "NONE"],
+    ["ERRORS", counts.err, "NONE"],
+  ];
+  const cur = document.getElementById("statefilter")?.value || "ALL";
+  el.innerHTML = chips.map(([lab, n, f]) =>
+    `<button type="button" class="chip ${cur===f?"on":""}" data-filter="${f}">${lab}<span class="n">${n}</span></button>`
+  ).join("");
+}
+function renderLedger(){
+  const tb=document.getElementById("rows"); tb.innerHTML="";
+  const sorted = sortedModel();
+  const fc = document.getElementById("filtercount");
+  if (fc) fc.textContent = sorted.length + " / " + MODEL.length + " shown";
+  if (!sorted.length){
+    tb.innerHTML = `<tr><td colspan="14" class="dim" style="text-align:left">No rows match this filter.</td></tr>`;
+    return;
+  }
+  for(const m of sorted){
+    const tr=document.createElement("tr");
+    if(m.sym===SELECTED) tr.className="sel";
+    if(m.error){
+      tr.innerHTML=`<td>${m.sym}</td><td class="state st-err" colspan="13">— no data — ${m.error}</td>`;
+    }else{
+      const trigTxt = m.trig!=null?`${m.bars[m.trig].hm} <span class="dim">${m.trigPhase}</span>`:"—";
+      const tagTxt  = m.tagged!=null?m.bars[m.tagged].hm:"—";
+      const erTag = ER_SET.has(m.sym)?'<span class="erflag">ER</span>':'';
+      tr.innerHTML=
+        `<td>${m.sym}${erTag}</td>`+
+        `<td class="state ${m.cls}">${m.state}</td>`+
+        `<td class="${cls(m.gapPct)}">${pct(m.gapPct,true)}</td>`+
+        `<td>${f2(m.last.c)}</td>`+
+        `<td><span class="b">${f2(m.bNow)}</span></td>`+
+        `<td><span class="o">${f2(m.oNow)}</span></td>`+
+        `<td class="${cls(m.dBluePct)}">${pct(m.dBluePct,true)}</td>`+
+        `<td>${m.runwayPct!=null?pct(m.runwayPct,false):"—"}</td>`+
+        `<td>${m.liveToOrangePct!=null?pct(m.liveToOrangePct,false):"—"}</td>`+
+        `<td>${m.rvol!=null?m.rvol.toFixed(2)+"×":"—"}</td>`+
+        `<td>${m.gapOK?m.fake:"—"}</td>`+
+        `<td>${trigTxt}</td>`+
+        `<td>${tagTxt}</td>`+
+        `<td class="${cls(m.capturePct)}">${m.capturePct!=null?(pct(m.capturePct,true)+(m.tagged==null?' <span class="dim" style="font-style:italic">open</span>':'')):"—"}</td>`;
+    }
+    tr.addEventListener("click",()=>{ if(!m.error){ SELECTED=m.sym; renderLedger(); renderDetail(); } });
+    tb.appendChild(tr);
+  }
+}
+function renderProv(rows){
+  const tb=document.getElementById("provrows"); tb.innerHTML="";
+  for(const r of rows){
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${r.sym}</td><td>${r.proxy}</td><td>${r.ms}</td><td>${r.bars}</td><td>${r.sess}</td><td>${r.lastbar}</td><td class="${/ok/.test(r.status)?"":"errtxt"}">${r.status}</td>`;
+    tb.appendChild(tr);
+  }
+}
+
+/* ============ chart ============ */
+function renderDetail(){
+  const m=MODEL.find(x=>x.sym===SELECTED&&!x.error); const sec=document.getElementById("detail");
+  if(!m){ sec.style.display="none"; return; }
+  sec.style.display="block";
+  document.getElementById("dtitle").textContent=`${m.sym} — ${m.d1} → ${m.d0} · ${m.state}`;
+  const cv=document.getElementById("chart");
+  const dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=360;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const i0=m.orangeStart, iN=m.iN, n=iN-i0+1;
+  const padL=8,padR=62,padT=10,padB=22, plotW=W-padL-padR, plotH=H-padT-padB;
+  let lo=Infinity,hi=-Infinity;
+  for(let i=i0;i<=iN;i++){ const b=m.bars[i];
+    lo=Math.min(lo, b.hlReal?b.l:b.c); hi=Math.max(hi, b.hlReal?b.h:b.c);
+    if(m.blue[i]!=null){lo=Math.min(lo,m.blue[i]);hi=Math.max(hi,m.blue[i]);}
+    if(m.orange[i]!=null){lo=Math.min(lo,m.orange[i]);hi=Math.max(hi,m.orange[i]);} }
+  lo=Math.min(lo,m.priorClose); hi=Math.max(hi,m.priorClose);
+  const pad=(hi-lo)*0.06||1; lo-=pad; hi+=pad;
+  const X=i=>padL+(i-i0)/(n-1||1)*plotW, Y=p=>padT+(1-(p-lo)/(hi-lo))*plotH;
+  g.fillStyle="#efe8d4";
+  let runStart=null;
+  for(let i=i0;i<=iN+1;i++){
+    const off = i<=iN && (m.bars[i].mins<RTH_OPEN||m.bars[i].mins>=RTH_CLOSE);
+    if(off&&runStart==null) runStart=i;
+    if((!off||i===iN+1)&&runStart!=null){ g.fillRect(X(runStart),padT,Math.max(1,X(Math.min(i,iN))-X(runStart)),plotH); runStart=null; }
+  }
+  const dayIdx=m.bars.findIndex((b,idx)=>idx>=i0&&b.d===m.d0);
+  if(dayIdx>i0){ g.strokeStyle="#b7ad97"; g.lineWidth=1; g.beginPath(); g.moveTo(X(dayIdx),padT); g.lineTo(X(dayIdx),padT+plotH); g.stroke(); }
+  g.font="10px 'IBM Plex Mono',monospace"; g.fillStyle="#8a8272"; g.strokeStyle="#e2dac6";
+  for(let t=0;t<=4;t++){ const p=lo+(hi-lo)*t/4, y=Y(p); g.beginPath(); g.moveTo(padL,y); g.lineTo(W-padR,y); g.stroke(); g.fillText(p.toFixed(2),W-padR+6,y+3); }
+  g.setLineDash([4,4]); g.strokeStyle="#8a8272"; g.beginPath(); g.moveTo(padL,Y(m.priorClose)); g.lineTo(W-padR,Y(m.priorClose)); g.stroke(); g.setLineDash([]);
+  g.fillText("prior close "+m.priorClose.toFixed(2), padL+4, Y(m.priorClose)-4);
+  const step=Math.max(1,Math.floor(n/6));
+  g.fillStyle="#8a8272";
+  for(let i=i0;i<=iN;i+=step){ g.fillText(m.bars[i].hm,X(i)-14,H-8); }
+  g.lineWidth=1.8; g.strokeStyle="#c26414"; g.beginPath(); let started=false;
+  for(let i=i0;i<=iN;i++){ const v=m.orange[i]; if(v==null) continue; const x=X(i),y=Y(v); if(!started){g.moveTo(x,y);started=true;} else g.lineTo(x,y); }
+  g.stroke();
+  g.strokeStyle="#2456a4"; g.beginPath(); started=false;
+  for(let i=i0;i<=iN;i++){ const v=m.blue[i]; if(v==null) continue; const x=X(i),y=Y(v); if(!started){g.moveTo(x,y);started=true;} else g.lineTo(x,y); }
+  g.stroke();
+  g.strokeStyle="#17150f"; g.lineWidth=1.1; g.beginPath(); started=false;
+  for(let i=i0;i<=iN;i++){ const x=X(i),y=Y(m.bars[i].c); if(!started){g.moveTo(x,y);started=true;} else g.lineTo(x,y); }
+  g.stroke();
+  function mark(i,sym,color,dy){ if(i==null) return; g.fillStyle=color; g.font="12px 'IBM Plex Mono',monospace"; g.fillText(sym,X(i)-4,Y(m.bars[i].c)+(dy||-8)); }
+  if(m.openIdx>=0) mark(m.openIdx,"○","#6b6455",-8);
+  mark(m.firstBreak,"◇","#8a6b13",-8);
+  if(m.trig!=null) mark(m.trig,m.dir>0?"▼":"▲",m.dir>0?"#8c2f22":"#2d6a2f",m.dir>0?-8:14);
+  if(m.tagged!=null){ g.fillStyle="#c26414"; g.beginPath(); g.arc(X(m.tagged),Y(m.orange[m.tagged]),4,0,Math.PI*2); g.fill(); }
+  const tc=document.getElementById("tradecard");
+  const rows=[
+    ["Gap", `${pct(m.gapPct,true)} <span class="dim">(${m.gapBasis})</span>`],
+    ["Direction", m.gapOK?(m.dir>0?"gap ▲ — fade candidate: short":"gap ▼ — fade candidate: long"):"below gap filter"],
+    ["Blue (day VWAP)", `<span class="b">${f2(m.bNow)}</span>`],
+    ["Orange (2-day VWAP)", `<span class="o">${f2(m.oNow)}</span>`],
+    ["Last · Δ blue", `${f2(m.last.c)} · ${pct(m.dBluePct,true)}`],
+    ["First break", m.firstBreak!=null?m.bars[m.firstBreak].hm:"—"],
+    ["Fakeouts before trigger", m.gapOK?String(m.fake):"—"],
+    ["Confirmed trigger", m.trig!=null?`${m.bars[m.trig].hm} (${m.trigPhase}) @ ${f2(m.entry)}`:"—"],
+    ["Target at trigger (orange)", m.trig!=null?f2(m.targetAtTrig):"—"],
+    ["Runway @ trigger (frozen)", m.runwayPct!=null?pct(m.runwayPct,false):"—"],
+    ["Live dist. to orange (now)", m.liveToOrangePct!=null?pct(m.liveToOrangePct,false):"—"],
+    ["Orange tagged", m.tagged!=null?`${m.bars[m.tagged].hm} ✓`:"—"],
+    ["Capture (realized/open)", m.capturePct!=null?(pct(m.capturePct,true)+(m.tagged==null?" (open)":" (realized)")):"—"],
+    ["RVOL (same-minute, ≤4 prior)", m.rvol!=null?m.rvol.toFixed(2)+"×":"—"],
+  ];
+  tc.innerHTML=`<h3>${m.sym} trade card</h3><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+}
+
+/* ============ CSV ============ */
+function exportCSV(){
+  const head=["symbol","earnings_flag","state","gap_pct","gap_basis","last","blue_day_vwap","orange_2day_vwap","delta_blue_pct","runway_at_trigger_pct","now_to_orange_pct","rvol","fakeouts","trigger_et","trigger_phase","tagged_et","capture_pct","capture_status","focus_session","prior_session"];
+  const lines=[head.join(",")];
+  for(const m of rankSort(MODEL)){
+    if(m.error){ lines.push([m.sym,"","ERROR: "+m.error.replace(/,/g,";")].join(",")); continue; }
+    lines.push([m.sym, ER_SET.has(m.sym)?"1":"0", `"${m.state}"`, f2(m.gapPct), `"${m.gapBasis}"`, f2(m.last.c), f2(m.bNow), f2(m.oNow), f2(m.dBluePct),
+      m.runwayPct!=null?f2(m.runwayPct):"", m.liveToOrangePct!=null?f2(m.liveToOrangePct):"",
+      m.rvol!=null?m.rvol.toFixed(3):"", m.gapOK?m.fake:"",
+      m.trig!=null?m.bars[m.trig].hm:"", m.trigPhase||"", m.tagged!=null?m.bars[m.tagged].hm:"",
+      m.capturePct!=null?f2(m.capturePct):"", m.capturePct!=null?(m.tagged==null?"open":"realized"):"",
+      m.d0, m.d1].join(","));
+  }
+  const blob=new Blob([lines.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`blueline_orangeline_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ============ settings persistence ============ */
+const LS_KEY = "blueline:v1";
+function saveSettings(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      watch: document.getElementById("watch").value,
+      gapmin: document.getElementById("gapmin").value,
+      kconf: document.getElementById("kconf").value,
+      anchor: document.getElementById("anchor").value,
+      erlist: document.getElementById("erlist").value,
+      auto: document.getElementById("auto").checked,
+      autoscan: document.getElementById("autoscan").checked,
+      statefilter: document.getElementById("statefilter")?.value || "ALL",
+    }));
+  }catch(e){}
+}
+function loadSettings(){
+  try{
+    const s = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (!s) return;
+    if (s.watch) document.getElementById("watch").value = s.watch;
+    if (s.gapmin != null) document.getElementById("gapmin").value = s.gapmin;
+    if (s.kconf != null) document.getElementById("kconf").value = s.kconf;
+    if (s.anchor) document.getElementById("anchor").value = s.anchor;
+    if (s.erlist != null) document.getElementById("erlist").value = s.erlist;
+    if (s.auto) document.getElementById("auto").checked = true;
+    if (s.autoscan) document.getElementById("autoscan").checked = true;
+    if (s.statefilter && document.getElementById("statefilter")) document.getElementById("statefilter").value = s.statefilter;
+  }catch(e){}
+}
+
+/* ============ auto refresh ============ */
+document.getElementById("auto").addEventListener("change",e=>{
+  saveSettings();
+  if(TIMER){clearInterval(TIMER);TIMER=null;}
+  if(e.target.checked){ TIMER=setInterval(()=>{ const p=etParts(new Date()); const ph=phaseOf(p.mins,p.wd); if(!/CLOSED/.test(ph)&&!SCANNING) scan(); },60000); }
+});
+document.getElementById("autoscan")?.addEventListener("change", saveSettings);
+document.getElementById("statefilter")?.addEventListener("change", () => { saveSettings(); renderLedger(); });
+["watch","gapmin","kconf","anchor","erlist"].forEach(id => {
+  document.getElementById(id)?.addEventListener("change", saveSettings);
+});
+document.getElementById("presets")?.addEventListener("click", e => {
+  const b = e.target.closest(".preset");
+  if (!b) return;
+  document.getElementById("watch").value = b.dataset.list;
+  saveSettings();
+});
+document.getElementById("summary")?.addEventListener("click", e => {
+  const c = e.target.closest(".chip");
+  if (!c) return;
+  const f = c.dataset.filter;
+  const sel = document.getElementById("statefilter");
+  if (sel){ sel.value = f; saveSettings(); renderLedger(); renderSummary(); }
+});
+document.querySelector("table.ledger thead")?.addEventListener("click", e => {
+  const th = e.target.closest("th[data-sort]");
+  if (!th) return;
+  const key = th.dataset.sort;
+  if (SORT_KEY === key) SORT_DIR *= -1;
+  else { SORT_KEY = key; SORT_DIR = key === "weight" ? 1 : -1; }
+  document.querySelectorAll("table.ledger th").forEach(h => h.classList.remove("sorted"));
+  th.classList.add("sorted");
+  renderLedger();
+});
+window.addEventListener("resize",()=>{ if(SELECTED) renderDetail(); });
+document.addEventListener("keydown", e => {
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+    if (e.key === "Escape") e.target.blur();
+    return;
+  }
+  if (e.key === "s" || e.key === "S"){ e.preventDefault(); scan(); }
+  if (e.key === "/"){ e.preventDefault(); document.getElementById("watch")?.focus(); }
+  if (e.key >= "1" && e.key <= "4"){
+    const btns = document.querySelectorAll("#presets .preset");
+    const b = btns[+e.key - 1];
+    if (b){ document.getElementById("watch").value = b.dataset.list; saveSettings(); }
+  }
+});
+
+(async function boot(){
+  loadSettings();
+  await probeBackend();
+  setFeedBadge();
+  if (document.getElementById("auto")?.checked){
+    document.getElementById("auto").dispatchEvent(new Event("change"));
+  }
+  if (document.getElementById("autoscan")?.checked){
+    scan();
+  } else {
+    setStatus("Ready. Press <b>Scan</b> or <span class=\"kbd\">S</span>. " +
+      (FEED_MODE === "local"
+        ? "Local chart relay detected — fast path on."
+        : "No local relay — run <code>python3 server.py</code> for speed, or Scan via public proxies."));
+  }
+})();
+</script>
+</body>
+</html>
