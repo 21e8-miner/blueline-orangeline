@@ -1,45 +1,65 @@
 # BLUE LINE ⁄ ORANGE LINE
 
-One-minute **VWAP gap-reversion** scanner — Bravias Financial desk instrument.
+One-minute **VWAP gap-reversion** desk instruments — Bravias Financial.
 
-- **Blue** = day-anchored VWAP  
+| Cut | URL | What it is |
+|-----|-----|------------|
+| **Equity desk** (rev O) | [equity.html](https://21e8-miner.github.io/blueline-orangeline/equity.html) | Full desk: journal, edge report, prefix-honest replay, ER autoscan, backup/restore |
+| **Scanner** | [index.html](https://21e8-miner.github.io/blueline-orangeline/) | Fast multi-name ledger + local relay batch scan |
+
+- **Blue** = day-anchored VWAP ±σ  
 - **Orange** = prior-day-anchored VWAP  
 - State machine: gap → fakeout → confirmation → target  
 
-**→ [Open the scanner](https://21e8-miner.github.io/blueline-orangeline/)**
+Versioned snapshot of the desk import: `blueline_orangeline_equity_v13.html` (rev N). Live working desk: **`equity.html`** (rev O).
+
+See **[ROADMAP.md](./ROADMAP.md)** for chaos-first hardening, gapper discovery, and desk notifications.
 
 ## Run (recommended)
 
-Public CORS proxies are slow and flaky. Use the local relay:
+Public CORS proxies are slow and flaky. Use the local relay — the equity desk auto-detects it when served from this process:
 
 ```bash
 cd blueline-orangeline
 python3 server.py
-# → http://127.0.0.1:8780/
+# → equity desk  http://127.0.0.1:8780/equity
+# → scanner      http://127.0.0.1:8780/
 ```
 
-`GET /api/chart?symbol=SPY` pulls Yahoo 1m/5d with cache (~25s).
+Flags: `--no-open` · `--scanner` (open the scanner instead of equity).
 
-## Desk UX
+`GET /api/chart?symbol=SPY` pulls Yahoo **1m/8d** with cache (~25s).  
+`GET /api/charts?symbols=SPY,QQQ` batch variant for the scanner.
+
+Yahoo’s free 1-minute hard-cap is **8 calendar days** per request. Fetching `8d` instead of `5d` feeds RVOL more same-minute baseline sessions. The relay keeps the longer of yfinance vs direct chart.
+
+## Equity desk (rev O)
+
+| Feature | Notes |
+|---------|--------|
+| Local chart relay | Same-origin `/api/chart` when opened via `server.py` |
+| Setup journal | Local-only expectancy / MAE / MFE; backup+restore |
+| Prefix-honest replay | Chart + ticket clamped to the narration prefix (eye-training safe) |
+| Delivery-chaos fuzzer | `?fuzz=1` or `runDeliveryFuzz()` — re-delivered forming bars, equal-ts updates |
+| ER autoscan | Nasdaq + Yahoo calendar + quote; tags only names you keep |
+| Edge report | Luck / mechanism / loss-clustering honesty gates |
+| Paper book | Session memory only — not a broker |
+
+## Scanner (index)
 
 | Feature | Why |
 |---------|-----|
 | Local chart relay | 5–10× faster, reliable vs dead CORS proxies |
 | Progress bar + progressive table | Feedback while scanning |
-| Summary chips | Instant count of tagged / confirmed / fakeouts |
-| State filter | Cut noise to actionable rows |
-| Sortable columns | Rank by gap, RVOL, capture, runway… |
-| Watchlist presets + keys `1–4` | Swap books without typing |
-| `S` scan · `/` focus list | Keyboard-first |
-| Persist settings | localStorage (`blueline:v1`) |
-| Auto-scan on open | Optional live-desk mode |
+| Grades · edge · R:R | VWAP Blue fold-in |
+| Watchlist presets + keys `1–5` | Swap books without typing |
 | Real data only | No invented OHLC; failed fetch = error row |
 
-## Parameters
+## Parameters (shared idea)
 
 - **Min |gap| %** — filter for tradeable gaps  
 - **Confirm closes** — K consecutive closes beyond blue  
 - **VWAP anchor** — pre-market 04:00 or RTH 09:30 ET  
-- **Earnings tags** — manual; sorts tagged names up  
+- **Min grade / R / RVOL** — floor for actionable rows  
 
 Not investment advice. Research instrument only.

@@ -18,7 +18,7 @@ html{background:var(--paper)}
 body{
   font-family:"Source Serif 4",Georgia,"Times New Roman",serif;
   color:var(--ink); background:var(--paper);
-  max-width:1260px; margin:0 auto; padding:26px 30px 60px;
+  max-width:1480px; margin:0 auto; padding:26px 30px 60px;
   font-size:15px; line-height:1.45;
 }
 .mono{font-family:"IBM Plex Mono",monospace}
@@ -90,6 +90,33 @@ td .b{color:var(--blue)} td .o{color:var(--orange)}
 .st-err{color:var(--bad);font-style:italic}
 .pos{color:var(--good)} .neg{color:var(--bad)} .dim{color:var(--faint)}
 .erflag{font-size:9px;background:var(--orange-soft);color:var(--orange);padding:1px 4px;border:1px solid var(--orange);border-radius:2px;vertical-align:2px;margin-left:4px}
+/* VWAP Blue → ledger badges (paper style) */
+.grade{display:inline-block;min-width:22px;text-align:center;font-weight:700;font-size:11px;padding:1px 5px;border:1px solid var(--hair);background:#fffdf6}
+.gA{border-color:var(--good);color:var(--good);background:#e8f0e8}
+.gB{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
+.gC{color:var(--faint)}
+.gX{border-color:var(--bad);color:var(--bad);background:#f3e4e1}
+.gL{font-style:italic}
+.sig{display:inline-block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border:1px solid var(--hair);color:var(--faint)}
+.sig-TAGGED{border-color:var(--good);color:var(--good);font-weight:600}
+.sig-TRIGGER{border-color:var(--bad);color:var(--bad);font-weight:600}
+.sig-SETUP{border-color:var(--warn);color:var(--warn)}
+.sig-FAKE{border-color:var(--orange);color:var(--orange)}
+.sig-STOPPED{border-color:var(--bad);color:var(--bad)}
+.sig-WATCH{color:var(--faint)}
+.sig-FLAT{color:var(--faint);opacity:.7}
+.edge{font-weight:700;color:var(--blue)}
+.paper-mark{color:var(--good);font-size:10px;margin-left:3px;font-weight:700}
+tr.act td{box-shadow:inset 3px 0 0 var(--good)}
+tr.liveact td{background:#f4f0e4}
+button.paper-on{background:var(--good);border-color:var(--good);color:#fff}
+.method{margin-top:18px;border:1px solid var(--hair);background:#fffdf6;padding:10px 14px}
+.method summary{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);cursor:pointer}
+.method .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px;font-size:13px}
+.method h4{font-family:"Playfair Display",serif;font-size:15px;margin:0 0 6px}
+.method ul{margin:0;padding-left:18px;color:#3c372c}
+.method .from{margin-top:10px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint);line-height:1.55}
+@media (max-width:860px){ .method .cols{grid-template-columns:1fr} }
 /* ---------- detail ---------- */
 #detail{margin-top:24px;border-top:3px double var(--hair);padding-top:12px}
 .detailgrid{display:flex;gap:26px;flex-wrap:wrap}
@@ -143,10 +170,10 @@ table.ledger th.sorted{color:var(--ink)}
   <hr class="rule-blue"><hr class="rule-blue thin">
   <div class="kicker">Bravias Financial · Quantitative Desk Instruments</div>
   <h1><span class="b">BLUE LINE</span><span class="slash">⁄</span><span class="o">ORANGE LINE</span></h1>
-  <div class="deck">One-minute VWAP gap-reversion scanner — blue: day-anchored VWAP · orange: prior-day-anchored VWAP · gap → fakeout → confirmation → target, on real fetched data only.</div>
+  <div class="deck">One-minute VWAP gap-reversion desk — blue: day-anchored VWAP ±σ · orange: prior-day-anchored VWAP · gap → fakeout → confirm → target, plus multi-day orange reclaim, grades, edge &amp; R:R. Real data only. Folded from VWAP Blue into this ledger style.</div>
   <div class="foliorow">
     <span id="folio-date">—</span>
-    <span>Vol. I · No. 2 · The Reversion Ledger</span>
+    <span>Vol. I · No. 3 · The Reversion Ledger + Blue Desk</span>
     <span id="folio-clock">— ET</span>
   </div>
   <hr class="rule-orange thin"><hr class="rule-orange">
@@ -177,6 +204,19 @@ table.ledger th.sorted{color:var(--ink)}
     <input id="erlist" type="text" placeholder="e.g. AMZN META">
   </div>
   <div class="ctl">
+    <label for="grademin">Min grade</label>
+    <select id="grademin">
+      <option value="C" selected>Grade ≥ C</option>
+      <option value="B">Grade ≥ B</option>
+      <option value="A">Grade ≥ A</option>
+      <option value="–">All (incl. –)</option>
+    </select>
+  </div>
+  <div class="ctl">
+    <label for="liveint">Live interval s</label>
+    <input id="liveint" type="number" value="45" min="15" max="300" step="5">
+  </div>
+  <div class="ctl">
     <label>&nbsp;</label>
     <button id="scanbtn" type="button">Scan</button>
   </div>
@@ -186,7 +226,11 @@ table.ledger th.sorted{color:var(--ink)}
   </div>
   <div class="ctl">
     <label>&nbsp;</label>
-    <div class="chk"><input type="checkbox" id="auto"> <span>Auto-refresh 60&thinsp;s</span></div>
+    <div class="chk"><input type="checkbox" id="auto"> <span>Live loop</span></div>
+  </div>
+  <div class="ctl">
+    <label>&nbsp;</label>
+    <div class="chk"><input type="checkbox" id="actonly"> <span>Actionable only</span></div>
   </div>
   <div class="ctl">
     <label>&nbsp;</label>
@@ -203,12 +247,13 @@ table.ledger th.sorted{color:var(--ink)}
     <button type="button" class="preset" data-list="AAPL MSFT AMZN GOOGL META NVDA TSLA">Mag 7</button>
     <button type="button" class="preset" data-list="SPY QQQ AAPL MSFT AMZN GOOGL META NVDA TSLA AMD NFLX PLTR">Default 12</button>
     <button type="button" class="preset" data-list="XLF XLE XLK XBI ARKK SOXL TQQQ SQQQ">Levered / sector</button>
+    <button type="button" class="preset" data-list="AAPL MSFT NVDA AMZN META GOOGL TSLA NFLX AMD AVGO ORCL CRM SMCI ARM TSM MU INTC QCOM SPY QQQ IWM DIA XLK XLF XLE">Desk universe</button>
   </div>
-  <div class="hint-row"><span class="kbd">S</span> scan · <span class="kbd">/</span> watchlist · <span class="kbd">1–4</span> presets · settings persist</div>
+  <div class="hint-row"><span class="kbd">S</span> scan · <span class="kbd">/</span> watchlist · <span class="kbd">1–5</span> presets · <span class="kbd">P</span> paper selected · grades · edge · R:R from VWAP Blue</div>
 </div>
 
 <div class="progress" id="progress" aria-hidden="true"><i id="progbar"></i></div>
-<div id="status"><span class="pulse-dot" id="pulsedot"></span>Idle. Press <b>Scan</b> (or <span class="kbd">S</span>). Prefers local chart relay <code>python3 server.py</code> on :8780 for speed; falls back to public proxies only if needed. Real data only — never simulated.</div>
+<div id="status"><span class="pulse-dot" id="pulsedot"></span>Idle. Press <b>Scan</b> (or <span class="kbd">S</span>). Local chart relay <code>python3 server.py</code> on :8780. Ledger folds VWAP Blue grades · edge · R:R · σ · multi-day reverse into Blueline paper style. Real data only.</div>
 <div class="summary" id="summary"></div>
 <div class="filterbar">
   <span>Show</span>
@@ -216,30 +261,36 @@ table.ledger th.sorted{color:var(--ink)}
     <option value="ALL">All states</option>
     <option value="ACTION">Actionable (tagged / confirmed / confirming)</option>
     <option value="TAGGED">Tagged only</option>
-    <option value="CONFIRMED">Confirmed only</option>
+    <option value="CONFIRMED">Confirmed / TRIGGER</option>
+    <option value="MDREV">Multi-day reverse</option>
     <option value="WATCH">Gap / break / fakeout</option>
     <option value="NONE">No gap / errors</option>
   </select>
   <span id="filtercount"></span>
 </div>
 
-<h2>The Reversion Ledger <small>— gap vs. blue; runway at trigger and live distance to orange; latest eligible session (pre-market + regular hours) in the data</small></h2>
+<h2>The Reversion Ledger <small>— gap vs blue ±σ; grade · edge · R:R from VWAP Blue; runway @ trigger; live distance to orange; multi-day reclaim</small></h2>
 <table class="ledger">
   <thead><tr>
+    <th class="sortable" data-sort="edge" title="Composite edge score (grade + R:R + RVOL + state)">Edge</th>
     <th class="sortable" data-sort="sym">Ticker</th>
+    <th class="sortable" data-sort="grade" title="A needs R:R + RVOL gates; L prefix = late trigger after 14:30 ET">Gr</th>
+    <th class="sortable" data-sort="signal">Signal</th>
     <th class="sortable" data-sort="weight">State</th>
     <th class="sortable" data-sort="gap">Gap %</th>
     <th class="sortable" data-sort="last">Last</th>
-    <th>Blue (day)</th><th>Orange (2-day)</th>
+    <th>Blue</th><th>Orange</th>
+    <th class="sortable" data-sort="dsigma" title="Distance from last to blue, in blue VWAP σ">σ</th>
     <th class="sortable" data-sort="dblue">Δ Blue %</th>
-    <th class="sortable" data-sort="runway" title="Distance from entry to orange, frozen at the trigger bar — not live">Runway@Trig %</th>
-    <th class="sortable" data-sort="live" title="Live distance from the current price to orange, direction-aware">Now→Orng %</th>
-    <th class="sortable" data-sort="rvol">RVOL</th>
-    <th class="sortable" data-sort="fake" title="Closed runs beyond blue that failed to hold for K bars before reverting">Fakes</th>
-    <th>Trigger (ET)</th><th>Tagged</th>
-    <th class="sortable" data-sort="capture" title="Realized if tagged; otherwise mark-to-market from trigger to last print">Capture %</th>
+    <th class="sortable" data-sort="rr" title="Runway / risk at trigger">R:R</th>
+    <th class="sortable" data-sort="runway" title="Distance from entry to target, frozen at trigger">Runway%</th>
+    <th class="sortable" data-sort="live" title="Live distance from current price to orange">Now→Orng%</th>
+    <th class="sortable" data-sort="rvol" title="Relative volume vs same-minute priors (n = baseline count)">RVOL (n)</th>
+    <th class="sortable" data-sort="fake">Fakes</th>
+    <th>Trig</th><th>Tag</th>
+    <th class="sortable" data-sort="capture">Capture %</th>
   </tr></thead>
-  <tbody id="rows"><tr><td colspan="14" class="dim" style="text-align:left">No data fetched yet.</td></tr></tbody>
+  <tbody id="rows"><tr><td colspan="19" class="dim" style="text-align:left">No data fetched yet.</td></tr></tbody>
 </table>
 
 <section id="detail" style="display:none">
@@ -248,18 +299,49 @@ table.ledger th.sorted{color:var(--ink)}
     <div id="chartwrap">
       <canvas id="chart"></canvas>
       <div class="legend">
-        ── price (1-min close) · <span class="b">── blue: day VWAP</span> · <span class="o">── orange: prior-day-anchored VWAP</span> · ┄ prior RTH close · shaded: pre/after hours · ◇ first break · ▼/▲ confirmed trigger · ● orange tagged — markers only ever fall inside pre-market + regular hours; after-hours bars are shown for context but are never signal-eligible.
+        ── price (1-min close) · <span class="b">── blue: day VWAP</span> · <span class="b" style="opacity:.55">┄ blue ±1σ</span> · <span class="o">── orange: prior-day-anchored VWAP</span> · ┄ prior RTH close · <span class="neg">stop</span> · <span class="o">target</span> · shaded: pre/after hours · ◇ first break · ▼/▲ trigger · ● tagged — signals only pre-market + RTH.
       </div>
     </div>
     <div id="tradecard"></div>
   </div>
 </section>
 
+<details class="method" id="methodbox">
+  <summary>Method · steelman / strawman (Blueline + VWAP Blue)</summary>
+  <div class="cols">
+    <div>
+      <h4 style="color:var(--good)">Steelman</h4>
+      <ul>
+        <li>Blue = session VWAP ±σ · orange = prior-day-anchored VWAP target.</li>
+        <li>Gap-direction mean reversion: beyond blue K bars → confirm → target orange · stop = blue ± ATR/σ buffer.</li>
+        <li>Multi-day reverse: extend beyond orange, reclaim → reverse long/short (works without a gap).</li>
+        <li>Grades A/LA/B/C/✕ combine R:R, RVOL, and late-day penalty — not every tick is a trade.</li>
+        <li>Edge ranks the ledger; paper book is session memory only.</li>
+        <li>Server-side Yahoo relay — no invented OHLC.</li>
+      </ul>
+    </div>
+    <div>
+      <h4 style="color:var(--bad)">Strawman</h4>
+      <ul>
+        <li>Not walk-forward with realistic fills; grades are a screen, not P&amp;L.</li>
+        <li>Orange anchor needs clean multi-session bars — thin free history can mis-anchor.</li>
+        <li>RVOL still n≤~6 free 1m sessions (Yahoo 8d hard-cap).</li>
+        <li>Gap min + K are desk defaults, not optimized per name or regime.</li>
+        <li>Paper book is client-side only — not a broker.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="from">
+    <b style="color:var(--blue)">From Blueline:</b> dual VWAP trails · gap dir · first break · fakeouts · confirm · tag · runway/capture · RVOL(n) · paper ledger style<br>
+    <b style="color:var(--orange)">From VWAP Blue:</b> grades · edge · signal badges · stop/target/R:R · σ bands · multi-day reverse · actionable flags · desk universe · paper book · live interval
+  </div>
+</details>
+
 <footer>
   <div class="fine" id="provhead">
-    Data: Yahoo Finance chart API, <span class="mono">query1.finance.yahoo.com/v8/finance/chart/{SYM}?interval=1m&amp;range=5d&amp;includePrePost=true</span>, prefer local relay <span class="mono">/api/chart</span> on :8780 (yfinance-free Yahoo chart pull with cache); else public CORS proxies. Invariant: only real fetched data is ever rendered — no OHLC value is invented, a bar missing genuine high/low is excluded from level-touch tests rather than backfilled with its close, and a failed fetch shows its error and stays empty. Generated <span id="genstamp">—</span>.
+    Data: Yahoo Finance chart API, <span class="mono">query1.finance.yahoo.com/v8/finance/chart/{SYM}?interval=1m&amp;range=8d&amp;includePrePost=true</span> (Yahoo 1m hard-cap ≈8 calendar days; 10d rejects). Prefer local relay <span class="mono">/api/chart</span> on :8780. RVOL uses all same-minute prior sessions in the payload (n shown). VWAP Blue analytics run client-side on the same bars. Invariant: only real fetched data is ever rendered — no OHLC invented; failed fetch stays empty. Generated <span id="genstamp">—</span>.
   </div>
-  <table class="prov"><thead><tr><th>Symbol</th><th>Proxy</th><th>ms</th><th>Bars</th><th>Sessions used (prior → focus)</th><th>Last bar (ET)</th><th>Status</th></tr></thead>
+  <table class="prov"><thead><tr><th>Symbol</th><th>Proxy</th><th>ms</th><th>Bars</th><th>Sessions (n prior → focus)</th><th>Last bar (ET)</th><th>Status</th></tr></thead>
   <tbody id="provrows"><tr><td colspan="7" class="dim">—</td></tr></tbody></table>
 </footer>
 
@@ -267,18 +349,32 @@ table.ledger th.sorted{color:var(--ink)}
 "use strict";
 /* ============ constants & state ============ */
 const YROOT = "https://query1.finance.yahoo.com/v8/finance/chart/";
-const YQS   = "?interval=1m&range=5d&includePrePost=true&events=div%2Csplit";
+// Verified: Yahoo 1m hard-cap ≈8 calendar days (error text + 10d → 422). 5d starved RVOL.
+const Y_INTERVAL = "1m";
+const Y_RANGE = "8d";
+const YQS   = `?interval=${Y_INTERVAL}&range=${Y_RANGE}&includePrePost=true&events=div%2Csplit`;
 const PROXIES = [
   {name:"corsproxy.io", wrap:u=>"https://corsproxy.io/?url="+encodeURIComponent(u)},
   {name:"allorigins",   wrap:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)},
   {name:"codetabs",     wrap:u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)}
 ];
 const RTH_OPEN=570, RTH_CLOSE=960, PRE_OPEN=240;   // minutes after midnight ET
+const LATE_CUT_M = 14 * 60 + 30; // 14:30 late trigger
+// Use every prior session present in the window (Yahoo 8d ≈ up to ~6 RTH days).
+const RVOL_MAX_PRIORS = 7;
+const RVOL_MIN_PRIORS = 2;
+const DEFAULT_ATR_MULT = 0.35;
+const DEFAULT_RMIN = 1.0;
+const DEFAULT_RVOL_MIN = 1.2;
+const MD_MIN_EXT = 8;      // bars extended beyond orange before reclaim
+const MD_MIN_DIST = 0.25;  // min % dist from orange during extension
+const GRADE_RANK = {A:5, LA:4, B:3, LB:2, C:1, "✕":0, "–":-1};
 let MODEL=[];            // per-symbol results of last scan
 let SELECTED=null;
 let TIMER=null;
 let SCANNING=false;
 let ER_SET=new Set();
+const PAPER = new Map(); // session paper book (from VWAP Blue)
 
 /* ============ ET time helpers ============ */
 const ETFMT = new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,weekday:"short"});
@@ -355,7 +451,7 @@ async function fetchChart(sym){
       const ctl = new AbortController();
       const to = setTimeout(() => ctl.abort(), 45000);
       const r = await fetch(
-        API_BASE + "/api/chart?symbol=" + encodeURIComponent(sym) + "&interval=1m&range=5d",
+        API_BASE + "/api/chart?symbol=" + encodeURIComponent(sym) + "&interval=" + Y_INTERVAL + "&range=" + Y_RANGE,
         { signal: ctl.signal, cache: "no-store" }
       );
       clearTimeout(to);
@@ -404,7 +500,7 @@ async function fetchChartsBatch(syms){
     const ctl = new AbortController();
     const to = setTimeout(() => ctl.abort(), 120000);
     const r = await fetch(
-      API_BASE + "/api/charts?symbols=" + encodeURIComponent(syms.join(",")) + "&interval=1m&range=5d",
+      API_BASE + "/api/charts?symbols=" + encodeURIComponent(syms.join(",")) + "&interval=" + Y_INTERVAL + "&range=" + Y_RANGE,
       { signal: ctl.signal, cache: "no-store" }
     );
     clearTimeout(to);
@@ -455,94 +551,314 @@ function vwapSeries(bars,start){
 function cumVolCurve(bars,d){ const arr=[]; let c=0; for(const b of bars){ if(b.d===d){ c+=b.v; arr.push([b.mins,c]); } } return arr; }
 function cumAt(curve,mins){ let v=null; for(let i=0;i<curve.length;i++){ if(curve[i][0]<=mins) v=curve[i][1]; else break; } return v; }
 
-/* ============ the gap-reversion state machine ============ */
+/* ============ helpers: ATR · sigma VWAP (from VWAP Blue) ============ */
+function atrAt(bars, end, period=14){
+  const trs=[]; let prevC=null;
+  const start=Math.max(0, end-40);
+  for(let i=start;i<=end;i++){
+    const b=bars[i]; if(!b.hlReal) continue;
+    if(prevC==null) trs.push(b.h-b.l);
+    else trs.push(Math.max(b.h-b.l, Math.abs(b.h-prevC), Math.abs(b.l-prevC)));
+    prevC=b.c;
+  }
+  if(trs.length<period) return null;
+  let atr=trs.slice(0,period).reduce((a,b)=>a+b,0)/period;
+  for(let i=period;i<trs.length;i++) atr=(atr*(period-1)+trs[i])/period;
+  return atr;
+}
+/** Day VWAP + volume-weighted σ trail from start index (blueline blue line + bands). */
+function vwapSigmaSeries(bars, start){
+  const blue=new Array(bars.length).fill(null);
+  const sigma=new Array(bars.length).fill(null);
+  if(start<0) return {blue, sigma};
+  let pv=0, vv=0, p2v=0, lastB=null, lastS=null;
+  for(let i=start;i<bars.length;i++){
+    const b=bars[i];
+    // match orange/blue eligibility: accumulate only through RTH close for session hygiene
+    if(b.mins < RTH_CLOSE && b.v>0){
+      const tp=b.hlReal?(b.h+b.l+b.c)/3:b.c;
+      pv+=tp*b.v; vv+=b.v; p2v+=tp*tp*b.v;
+    }
+    if(vv>0){
+      lastB=pv/vv;
+      lastS=Math.sqrt(Math.max(p2v/vv - lastB*lastB, 0));
+    }
+    blue[i]=lastB; sigma[i]=lastS;
+  }
+  return {blue, sigma};
+}
+function gradeOk(g, floor){
+  if(!floor || floor==="–" || floor==="-") return true;
+  return (GRADE_RANK[g]??-1) >= (GRADE_RANK[floor]??1);
+}
+
+/* ============ the gap-reversion state machine (+ VWAP Blue grades / MD reverse) ============ */
 function analyze(sym, bars, opts){
   const days=sessionsOf(bars);
-  if(days.length<2) return {sym, error:"insufficient sessions in 5d/1m payload"};
+  if(days.length<2) return {sym, error:`insufficient sessions in ${Y_RANGE}/${Y_INTERVAL} payload (need ≥2)`};
   const d0=days[days.length-1], d1=days[days.length-2];
   const anchorMins = opts.anchor==="rth" ? RTH_OPEN : PRE_OPEN;
   const blueStart  = firstIdx(bars,d0,anchorMins);
   const orangeStart= firstIdx(bars,d1,anchorMins);
   if(blueStart<0||orangeStart<0) return {sym, error:"anchor bars missing"};
-  const blue=vwapSeries(bars,blueStart), orange=vwapSeries(bars,orangeStart);
+
+  // Blue = day VWAP from anchor with σ; orange = prior-day-anchored continuous trail
+  const {blue, sigma} = vwapSigmaSeries(bars, blueStart);
+  const orange = vwapSeries(bars, orangeStart);
 
   let priorClose=null; for(let i=bars.length-1;i>=0;i--){ const b=bars[i]; if(b.d===d1&&b.mins<RTH_CLOSE&&b.mins>=RTH_OPEN){ priorClose=b.c; break; } }
   if(priorClose==null) return {sym, error:"no prior RTH close in payload"};
 
   const i0=firstIdx(bars,d0,0), iN=bars.length-1;
-  const iCapRaw=capIndex(bars,d0), iCap=iCapRaw>=0?iCapRaw:i0; // signal-eligible window excludes after-hours
+  const iCapRaw=capIndex(bars,d0), iCap=iCapRaw>=0?iCapRaw:i0;
   const openIdx=firstIdx(bars,d0,RTH_OPEN);
-  let gapPct=null, gapBasis="";
+  let gapPct=null, gapBasis="", gapProvisional=false;
   if(openIdx>=0){ gapPct=(bars[openIdx].o-priorClose)/priorClose*100; gapBasis="09:30 open vs prior close"; }
-  else { gapPct=(bars[iN].c-priorClose)/priorClose*100; gapBasis="pre-market last vs prior close (live, provisional)"; }
+  else { gapPct=(bars[iN].c-priorClose)/priorClose*100; gapBasis="pre-market last vs prior close (live, provisional)"; gapProvisional=true; }
   const dir = gapPct>=0 ? +1 : -1;
   const gapOK = Math.abs(gapPct)>=opts.gapMin;
 
-  let phase="SIDE", run=0, fake=0, firstBreak=null, trig=null, tagged=null;
-  if(gapOK){
-    for(let i=i0;i<=iCap;i++){
-      const b=bars[i], bl=blue[i]; if(bl==null) continue;
-      const beyond = dir>0 ? (b.c<bl) : (b.c>bl);
-      if(trig==null){
-        if(beyond){
-          if(phase!=="BEYOND"){ phase="BEYOND"; run=1; if(firstBreak==null) firstBreak=i; }
-          else run++;
-          if(run>=opts.K){ trig=i; }
+  // ── gap path (Blueline) ──
+  let phase="SIDE", run=0, fake=0, firstBreak=null, trig=null, tagged=null, stopped=null;
+  let entry=null, stopPx=null, targetAtTrig=null, runwayPct=null, riskPct=null, R=null, noRunway=false, late=false;
+  let setupMode=null; // gap | mdrev | both
+
+  // multi-day reverse state
+  let mdExtSide=0, mdExtRun=0, mdExtExtreme=null, mdMaxDist=0;
+  let mdTrig=null, mdSide=null, mdEntry=null, mdStop=null, mdTarget=null, mdR=null;
+
+  for(let i=i0;i<=iCap;i++){
+    const b=bars[i], bl=blue[i], or=orange[i];
+    // ── multi-day reverse: track extension beyond orange, then reclaim ──
+    if(or!=null && or>0 && b.mins<RTH_CLOSE && mdTrig==null){
+      let side=0;
+      if(b.c<or) side=-1; else if(b.c>or) side=1;
+      // reclaim
+      if(mdExtSide!==0 && side===-mdExtSide && mdExtRun>=MD_MIN_EXT && mdMaxDist>=MD_MIN_DIST){
+        mdSide = mdExtSide<0 ? "long" : "short";
+        mdTrig = i;
+        mdEntry = b.c;
+        const atr=atrAt(bars,i);
+        let buf=0;
+        if(atr!=null) buf=atr*DEFAULT_ATR_MULT;
+        else if(sigma[i]!=null) buf=sigma[i]*0.25;
+        if(mdSide==="long"){
+          mdStop = (mdExtExtreme!=null?mdExtExtreme:mdEntry) - buf;
+          mdTarget = (bl!=null && bl>mdEntry) ? bl : mdEntry + Math.max(Math.abs(mdEntry-mdStop)*1.5, mdEntry*0.004);
         }else{
-          if(phase==="BEYOND") fake++;
-          phase="SIDE"; run=0;
+          mdStop = (mdExtExtreme!=null?mdExtExtreme:mdEntry) + buf;
+          mdTarget = (bl!=null && bl<mdEntry) ? bl : mdEntry - Math.max(Math.abs(mdStop-mdEntry)*1.5, mdEntry*0.004);
         }
+        const risk=Math.abs(mdEntry-mdStop);
+        const runway=Math.abs(mdTarget-mdEntry);
+        mdR = risk>0 ? runway/risk : null;
+        if(b.mins>=LATE_CUT_M) late=true;
+      } else if(side!==0 && (mdExtSide===0 || mdExtSide===side)){
+        if(mdExtSide!==side){
+          mdExtSide=side; mdExtRun=1;
+          mdExtExtreme = side<0 ? b.l : b.h;
+          mdMaxDist = Math.abs(b.c-or)/or*100;
+        }else{
+          mdExtRun++;
+          if(side<0) mdExtExtreme = mdExtExtreme==null ? b.l : Math.min(mdExtExtreme,b.l);
+          else mdExtExtreme = mdExtExtreme==null ? b.h : Math.max(mdExtExtreme,b.h);
+          mdMaxDist = Math.max(mdMaxDist, Math.abs(b.c-or)/or*100);
+        }
+      } else {
+        mdExtSide=side; mdExtRun=side!==0?1:0;
+        if(side!==0){ mdExtExtreme=side<0?b.l:b.h; mdMaxDist=Math.abs(b.c-or)/or*100; }
+        else { mdExtExtreme=null; mdMaxDist=0; }
       }
-      if(trig!=null && tagged==null && i>=trig){
-        const or=orange[i];
-        if(or!=null && b.hlReal){ const hit = dir>0 ? (b.l<=or) : (b.h>=or); if(hit) tagged=i; }
+    }
+
+    // ── gap path ──
+    if(!gapOK || bl==null) continue;
+    if(trig==null){
+      const beyond = dir>0 ? (b.c<bl) : (b.c>bl);
+      if(beyond){
+        if(phase!=="BEYOND"){ phase="BEYOND"; run=1; if(firstBreak==null) firstBreak=i; }
+        else run++;
+        if(run>=opts.K){
+          trig=i; entry=b.c;
+          const atr=atrAt(bars,i);
+          let buf=0;
+          if(atr!=null) buf=atr*DEFAULT_ATR_MULT;
+          else if(sigma[i]!=null) buf=sigma[i]*0.25;
+          stopPx = bl + dir*buf;
+          targetAtTrig = or;
+          riskPct = Math.abs(entry-stopPx)/entry*100;
+          late = b.mins>=LATE_CUT_M;
+          if(targetAtTrig!=null){
+            runwayPct = dir>0 ? (entry-targetAtTrig)/entry*100 : (targetAtTrig-entry)/entry*100;
+            noRunway = runwayPct<=0;
+            if(riskPct>0 && !noRunway) R = runwayPct/riskPct;
+          }
+        }
+      }else{
+        if(phase==="BEYOND") fake++;
+        phase="SIDE"; run=0;
+      }
+    } else if(tagged==null && stopped==null){
+      if(or!=null && b.hlReal){
+        const hit = dir>0 ? (b.l<=or) : (b.h>=or);
+        if(hit) tagged=i;
+      }
+      if(stopPx!=null && i>trig){
+        const out = dir>0 ? (b.c>stopPx) : (b.c<stopPx);
+        if(out) stopped=i;
       }
     }
   }
 
-  const last=bars[iN];
-  const bNow=blue[iN], oNow=orange[iN];
-  const dBluePct = bNow!=null ? (last.c-bNow)/bNow*100 : null;
-
-  let entry=null, targetAtTrig=null, runwayPct=null, capturePct=null, noRunway=false;
-  if(trig!=null){
-    entry=bars[trig].c; targetAtTrig=orange[trig];
-    if(targetAtTrig!=null){
-      runwayPct = dir>0 ? (entry-targetAtTrig)/entry*100 : (targetAtTrig-entry)/entry*100;
+  // Promote multi-day reverse when gap path never armed
+  if(trig==null && mdTrig!=null){
+    trig=mdTrig; entry=mdEntry; stopPx=mdStop; targetAtTrig=mdTarget; R=mdR;
+    setupMode="mdrev";
+    if(entry!=null && stopPx!=null) riskPct=Math.abs(entry-stopPx)/entry*100;
+    if(entry!=null && targetAtTrig!=null){
+      runwayPct = mdSide==="long" ? (targetAtTrig-entry)/entry*100 : (entry-targetAtTrig)/entry*100;
       noRunway = runwayPct<=0;
-      const exitRef = tagged!=null ? orange[tagged] : last.c;
+    }
+    // resolve MD from reclaim forward
+    for(let i=mdTrig;i<=iCap;i++){
+      if(tagged!=null||stopped!=null) break;
+      const b=bars[i];
+      if(targetAtTrig!=null && b.hlReal){
+        const hit = mdSide==="long" ? (b.h>=targetAtTrig) : (b.l<=targetAtTrig);
+        if(hit){ tagged=i; break; }
+      }
+      if(stopPx!=null && i>mdTrig){
+        const out = mdSide==="long" ? (b.c<stopPx) : (b.c>stopPx);
+        if(out){ stopped=i; break; }
+      }
+    }
+  } else if(trig!=null && mdTrig!=null){
+    const gapSide = dir>0 ? "short" : "long";
+    setupMode = (mdSide===gapSide) ? "both" : "gap";
+  } else if(trig!=null){
+    setupMode="gap";
+  }
+
+  const last=bars[iN];
+  const bNow=blue[iN], oNow=orange[iN], sNow=sigma[iN];
+  const dBluePct = bNow!=null ? (last.c-bNow)/bNow*100 : null;
+  const distStd = (bNow!=null && sNow!=null && sNow>0) ? (last.c-bNow)/sNow : null;
+
+  let capturePct=null;
+  if(trig!=null && entry!=null){
+    let exitRef=last.c;
+    if(tagged!=null){
+      exitRef = setupMode==="mdrev" ? (targetAtTrig!=null?targetAtTrig:bars[tagged].c) : (orange[tagged]!=null?orange[tagged]:bars[tagged].c);
+    } else if(stopped!=null){
+      exitRef = stopPx!=null ? stopPx : bars[stopped].c;
+    }
+    if(setupMode==="mdrev"){
+      capturePct = mdSide==="long" ? (exitRef-entry)/entry*100 : (entry-exitRef)/entry*100;
+    } else {
       capturePct = dir>0 ? (entry-exitRef)/entry*100 : (exitRef-entry)/entry*100;
     }
   }
   let liveToOrangePct=null;
-  if(gapOK && oNow!=null) liveToOrangePct = dir>0 ? (last.c-oNow)/last.c*100 : (oNow-last.c)/last.c*100;
+  if(oNow!=null) liveToOrangePct = (gapOK && dir>0) || (setupMode==="mdrev" && mdSide==="short")
+    ? (last.c-oNow)/last.c*100
+    : (oNow-last.c)/last.c*100;
 
-  let rvol=null;
+  let rvol=null, rvolN=0, sessionN=days.length;
   {
     const cur=cumVolCurve(bars,d0); const m=last.mins;
     const nowCum=cumAt(cur,m);
-    const priors=days.slice(0,-1).slice(-4);
+    const priors=days.slice(0,-1).slice(-RVOL_MAX_PRIORS);
     const vals=[];
     for(const pd of priors){ const v=cumAt(cumVolCurve(bars,pd),m); if(v!=null&&v>0) vals.push(v); }
-    if(nowCum!=null&&vals.length>=2) rvol=nowCum/(vals.reduce((a,b)=>a+b,0)/vals.length);
+    rvolN = vals.length;
+    if(nowCum!=null&&vals.length>=RVOL_MIN_PRIORS)
+      rvol=nowCum/(vals.reduce((a,b)=>a+b,0)/vals.length);
   }
 
+  // ── state text ──
   let state, cls;
-  if(!gapOK){ state="NO GAP"; cls="st-none"; }
-  else if(trig==null){
+  if(setupMode==="mdrev"){
+    if(stopped!=null){ state="MD REV STOPPED ✕"; cls="st-err"; }
+    else if(tagged!=null){ state=`MD REV TAGGED ✓ ${mdSide==="long"?"▲":"▼"}`; cls="st-tag"; }
+    else { state=`MD REV ${mdSide==="long"?"▲":"▼"} · reclaim orange${late?" LATE":""}`; cls=mdSide==="long"?"st-confup":"st-conf"; }
+  } else if(!gapOK){
+    if(mdTrig==null && mdExtRun>=MD_MIN_EXT/2){
+      state = mdExtSide<0 ? `MD EXT ▼ orange ${mdExtRun}b` : (mdExtSide>0 ? `MD EXT ▲ orange ${mdExtRun}b` : "NO GAP");
+      cls = mdExtSide!==0 ? "st-break" : "st-none";
+    } else { state=gapProvisional?"NO GAP (pre)":"NO GAP"; cls="st-none"; }
+  } else if(trig==null){
     if(firstBreak==null){ state = dir>0 ? "GAP ▲ · holding above blue" : "GAP ▼ · holding below blue"; cls="st-gap"; }
     else if(phase==="BEYOND"){ state=`FIRST BREAK · confirming ${run}/${opts.K}`; cls="st-break"; }
     else { state=`FAKEOUT ×${fake} · watch re-break`; cls="st-fake"; }
   } else if(noRunway){ state="CONFIRMED · NO RUNWAY (orange on far side)"; cls="st-none"; }
-  else if(tagged!=null){ state = dir>0 ? "TAGGED ✓ (short blue→orange)" : "TAGGED ✓ (long blue→orange)"; cls="st-tag"; }
-  else { state = (fake>0?"FSB ":"")+"CONFIRMED "+(dir>0?"▼ toward orange":"▲ toward orange"); cls = dir>0?"st-conf":"st-confup"; }
+  else if(stopped!=null){ state="STOPPED ✕"; cls="st-err"; }
+  else if(tagged!=null){
+    let base = dir>0 ? "TAGGED ✓ (short blue→orange)" : "TAGGED ✓ (long blue→orange)";
+    if(setupMode==="both") base="MD+GAP "+base;
+    state=base; cls="st-tag";
+  } else {
+    let conf = (fake>0?"FSB ":"")+(setupMode==="both"?"MD+GAP ":"")+"CONFIRMED "+(dir>0?"▼ toward orange":"▲ toward orange")+(late?" LATE":"");
+    state=conf; cls = dir>0?"st-conf":"st-confup";
+  }
+
+  // ── grade (VWAP Blue) ──
+  let grade="–";
+  if(trig==null && mdTrig==null){
+    if(gapOK || mdExtRun>=MD_MIN_EXT) grade="C";
+    else grade="–";
+  } else if(stopped!=null){
+    grade="✕";
+  } else if(noRunway || R==null){
+    grade="B";
+  } else {
+    const gR = R >= DEFAULT_RMIN;
+    const gV = rvol==null ? true : rvol >= DEFAULT_RVOL_MIN;
+    grade = (gR && gV) ? "A" : "B";
+    if(setupMode==="both" && grade==="B" && gR) grade="A";
+  }
+  if(late && grade!=="–" && grade!=="✕") grade="L"+grade;
+
+  // ── signal badge ──
+  let signal="FLAT";
+  if(tagged!=null) signal="TAGGED";
+  else if(stopped!=null) signal="STOPPED";
+  else if(noRunway) signal="WATCH";
+  else if(trig!=null) signal="TRIGGER";
+  else if(cls==="st-break") signal="SETUP";
+  else if(cls==="st-fake") signal="FAKE";
+  else if(cls==="st-gap") signal="WATCH";
+
+  // ── edge score ──
+  let edge=0;
+  const gmap={A:40,LA:32,B:22,LB:16,C:8,"✕":0,"–":0};
+  edge += gmap[grade]||0;
+  if(R!=null) edge += Math.min(20, Math.round(R*6));
+  if(rvol!=null) edge += Math.min(12, Math.round(Math.max(0,(rvol-1)*10)));
+  if(signal==="TAGGED") edge += 8;
+  else if(signal==="TRIGGER") edge += 14;
+  else if(signal==="SETUP") edge += 6;
+  if(setupMode==="both") edge += 6;
+  if(setupMode==="mdrev") edge += 4;
+  if(ER_SET.has(sym)) edge += 3;
+  if(late) edge = Math.max(0, edge-8);
+  if(noRunway) edge = Math.max(0, edge-12);
+  edge = Math.round(edge);
+
+  const side = setupMode==="mdrev"
+    ? (mdSide||"—")
+    : (gapOK ? (dir>0?"short":"long") : "—");
+
+  const actionable = (["A","LA","B","LB"].includes(grade) || signal==="TRIGGER" || signal==="TAGGED")
+    && !noRunway && trig!=null && stopped==null;
+  const liveActionable = actionable && (last.mins < RTH_CLOSE);
 
   const trigPhase = trig!=null ? (bars[trig].mins<RTH_OPEN?"pre":(bars[trig].mins<690?"am":"pm")) : null;
 
-  return {sym, bars, days, d0, d1, blue, orange, blueStart, orangeStart, priorClose,
-          gapPct, gapBasis, dir, gapOK, firstBreak, trig, tagged, fake, run,
-          last, bNow, oNow, dBluePct, entry, targetAtTrig, runwayPct, capturePct, noRunway, liveToOrangePct,
-          rvol, state, cls, trigPhase, i0, iN, iCap, openIdx};
+  return {sym, bars, days, d0, d1, blue, orange, sigma, blueStart, orangeStart, priorClose,
+          gapPct, gapBasis, gapProvisional, dir, gapOK, firstBreak, trig, tagged, stopped, fake, run,
+          last, bNow, oNow, sNow, dBluePct, distStd, entry, stopPx, targetAtTrig, runwayPct, riskPct, R, noRunway, late,
+          liveToOrangePct, capturePct, rvol, rvolN, sessionN, state, cls, trigPhase, i0, iN, iCap, openIdx,
+          grade, signal, edge, side, setupMode, mdSide, mdTrig, mdExtRun, actionable, liveActionable};
 }
 
 /* ============ scan orchestration (pooled, real data only) ============ */
@@ -561,7 +877,7 @@ async function processSymbolPayload(s, result, proxy, ms, o){
       model: a,
       prov: {
         sym: s, proxy, ms, bars: bars.length,
-        sess: a.error ? "—" : (a.d1 + " → " + a.d0),
+        sess: a.error ? "—" : (`n=${a.sessionN} · ${a.d1} → ${a.d0}` + (a.rvolN!=null ? ` · RVOL n=${a.rvolN}` : "")),
         lastbar: bars.length ? (bars[bars.length-1].d + " " + bars[bars.length-1].hm) : "—",
         status: a.error ? ("ERROR: " + a.error) : "ok"
       }
@@ -657,8 +973,10 @@ async function scan(){
     if(okOnes.length){
       const stale = okOnes[0].last && (Date.now()/1000 - okOnes[0].last.ts) > 3600;
       const focus = okOnes[0].d0;
-      const action = okOnes.filter(m => m.tagged!=null || (m.trig!=null && !m.noRunway)).length;
-      setStatus(`Done. <span class="phase">${okOnes.length}/${syms.length}</span> loaded · <span class="phase">${action} actionable</span> · focus <span class="phase">${focus}</span> · feed <span class="phase">${FEED_MODE}</span>.`+
+      const action = okOnes.filter(m => m.actionable || m.liveActionable || m.tagged!=null || (m.trig!=null && !m.noRunway)).length;
+      const gradeA = okOnes.filter(m => (m.grade||"").includes("A")).length;
+      const mdn = okOnes.filter(m => m.setupMode==="mdrev" || m.setupMode==="both").length;
+      setStatus(`Done. <span class="phase">${okOnes.length}/${syms.length}</span> loaded · <span class="phase">${action} actionable</span> · <span class="phase">${gradeA} grade A</span> · <span class="phase">${mdn} MD</span> · focus <span class="phase">${focus}</span> · feed <span class="phase">${FEED_MODE}</span>.`+
         (stale?` <span class="warnnote">Not live — replaying latest session in the payload.</span>`:""));
       if(!SELECTED||!okOnes.find(m=>m.sym===SELECTED)) SELECTED=rankSort(okOnes)[0].sym;
       renderDetail();
@@ -687,9 +1005,11 @@ function setProgress(frac){
 
 /* ============ rendering ============ */
 function weight(m){
+  // Prefer edge when present; fall back to legacy state ranks
+  if(m.error) return 999;
+  if(m.edge!=null) return -m.edge; // higher edge → lower weight (sorts first)
   let w;
-  if(m.error) w=9;
-  else if(!m.gapOK) w=6;
+  if(!m.gapOK && m.setupMode!=="mdrev") w=6;
   else if(m.tagged!=null) w=0;
   else if(m.trig!=null&&!m.noRunway) w=1;
   else if(m.trig!=null&&m.noRunway) w=5;
@@ -699,12 +1019,20 @@ function weight(m){
   if(!m.error && ER_SET.has(m.sym)) w-=0.25;
   return w;
 }
-function rankSort(arr){ return [...arr].sort((a,b)=>{ const w=weight(a)-weight(b); if(w) return w; return (Math.abs(b.gapPct||0))-(Math.abs(a.gapPct||0)); }); }
-const f2=x=>x==null?"—":x.toFixed(2);
-function pct(x,signed){ if(x==null) return "—"; return (signed&&x>0?"+":"")+x.toFixed(2)+"%"; }
+function rankSort(arr){ return [...arr].sort((a,b)=>{ const w=weight(a)-weight(b); if(w) return w; return (b.edge||0)-(a.edge||0); }); }
+const f2=x=>x==null?"—":(+x).toFixed(2);
+function pct(x,signed){ if(x==null) return "—"; return (signed&&x>0?"+":"")+Number(x).toFixed(2)+"%"; }
 function cls(x){ return x==null?"dim":(x>=0?"pos":"neg"); }
+function gradeCls(g){
+  if(!g || g==="–") return "gC";
+  if(g==="✕") return "gX";
+  if(g.startsWith("A")||g.startsWith("LA")) return "gA";
+  if(g.startsWith("B")||g.startsWith("LB")) return "gB";
+  return "gC";
+}
 function stateBucket(m){
   if (m.error) return "NONE";
+  if (m.setupMode==="mdrev" || (m.mdTrig!=null && m.setupMode==="both")) return "MDREV";
   if (m.tagged != null) return "TAGGED";
   if (m.trig != null && !m.noRunway) return "CONFIRMED";
   if (m.gapOK && (m.firstBreak != null || m.fake > 0 || m.run > 0)) return "WATCH";
@@ -712,23 +1040,36 @@ function stateBucket(m){
   return "WATCH";
 }
 function passesFilter(m){
+  if (m.error) {
+    const f0 = document.getElementById("statefilter")?.value || "ALL";
+    return f0 === "ALL" || f0 === "NONE";
+  }
+  const floor = document.getElementById("grademin")?.value || "C";
+  if (!gradeOk(m.grade, floor) && floor !== "–") return false;
+  if (document.getElementById("actonly")?.checked && !m.actionable && !m.liveActionable) return false;
   const f = document.getElementById("statefilter")?.value || "ALL";
   if (f === "ALL") return true;
-  if (f === "ACTION") return !m.error && (m.tagged != null || (m.trig != null && !m.noRunway) || (m.firstBreak != null && m.run > 0));
+  if (f === "ACTION") return m.actionable || m.liveActionable || m.tagged != null || (m.trig != null && !m.noRunway) || (m.firstBreak != null && m.run > 0);
   if (f === "TAGGED") return m.tagged != null;
-  if (f === "CONFIRMED") return m.trig != null && m.tagged == null && !m.noRunway;
+  if (f === "CONFIRMED") return m.trig != null && m.tagged == null && !m.noRunway && m.stopped==null;
+  if (f === "MDREV") return m.setupMode==="mdrev" || m.setupMode==="both" || (m.mdTrig!=null);
   if (f === "WATCH") return stateBucket(m) === "WATCH";
-  if (f === "NONE") return !m.gapOK || m.error;
+  if (f === "NONE") return !m.gapOK && m.setupMode!=="mdrev";
   return true;
 }
-let SORT_KEY = "weight";
-let SORT_DIR = 1; // 1 asc weight (best first for weight)
+let SORT_KEY = "edge";
+let SORT_DIR = -1; // edge desc by default
 function sortValue(m, key){
   if (key === "weight") return weight(m);
+  if (key === "edge") return m.edge == null ? -Infinity : m.edge;
+  if (key === "grade") return GRADE_RANK[m.grade] ?? -1;
+  if (key === "signal") return m.signal || "";
   if (key === "sym") return m.sym || "";
   if (key === "gap") return Math.abs(m.gapPct || 0);
   if (key === "last") return m.last ? m.last.c : -Infinity;
   if (key === "dblue") return m.dBluePct == null ? -Infinity : m.dBluePct;
+  if (key === "dsigma") return m.distStd == null ? -Infinity : Math.abs(m.distStd);
+  if (key === "rr") return m.R == null ? -Infinity : m.R;
   if (key === "runway") return m.runwayPct == null ? -Infinity : m.runwayPct;
   if (key === "live") return m.liveToOrangePct == null ? -Infinity : m.liveToOrangePct;
   if (key === "rvol") return m.rvol == null ? -Infinity : m.rvol;
@@ -743,7 +1084,7 @@ function sortedModel(){
     if (typeof ka === "string") return SORT_DIR * ka.localeCompare(kb);
     if (ka < kb) return -SORT_DIR;
     if (ka > kb) return SORT_DIR;
-    return (Math.abs(b.gapPct||0)) - (Math.abs(a.gapPct||0));
+    return (b.edge||0) - (a.edge||0);
   });
 }
 function renderSummary(){
@@ -752,20 +1093,22 @@ function renderSummary(){
   const ok = MODEL.filter(m => !m.error);
   const counts = {
     tagged: ok.filter(m => m.tagged != null).length,
-    conf: ok.filter(m => m.trig != null && m.tagged == null && !m.noRunway).length,
+    conf: ok.filter(m => m.trig != null && m.tagged == null && !m.noRunway && m.stopped==null).length,
     confing: ok.filter(m => m.gapOK && m.trig == null && m.firstBreak != null && m.run > 0).length,
+    gradeA: ok.filter(m => (m.grade||"").includes("A")).length,
+    mdrev: ok.filter(m => m.setupMode==="mdrev" || m.setupMode==="both").length,
     fake: ok.filter(m => m.gapOK && m.fake > 0 && m.trig == null).length,
-    gap: ok.filter(m => m.gapOK && m.firstBreak == null).length,
-    nogap: ok.filter(m => !m.gapOK).length,
+    act: ok.filter(m => m.actionable || m.liveActionable).length,
     err: MODEL.filter(m => m.error).length,
   };
   const chips = [
+    ["ACTIONABLE", counts.act, "ACTION"],
+    ["GRADE A", counts.gradeA, "ALL"],
     ["TAGGED", counts.tagged, "TAGGED"],
-    ["CONFIRMED", counts.conf, "CONFIRMED"],
-    ["CONFIRMING", counts.confing, "ACTION"],
+    ["TRIGGER", counts.conf, "CONFIRMED"],
+    ["SETUP", counts.confing, "ACTION"],
+    ["MD REV", counts.mdrev, "MDREV"],
     ["FAKEOUTS", counts.fake, "WATCH"],
-    ["GAP ONLY", counts.gap, "WATCH"],
-    ["NO GAP", counts.nogap, "NONE"],
     ["ERRORS", counts.err, "NONE"],
   ];
   const cur = document.getElementById("statefilter")?.value || "ALL";
@@ -779,33 +1122,45 @@ function renderLedger(){
   const fc = document.getElementById("filtercount");
   if (fc) fc.textContent = sorted.length + " / " + MODEL.length + " shown";
   if (!sorted.length){
-    tb.innerHTML = `<tr><td colspan="14" class="dim" style="text-align:left">No rows match this filter. Set filter to All or press Scan.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="19" class="dim" style="text-align:left">No rows match this filter / grade floor. Set filter to All or lower min grade.</td></tr>`;
     return;
   }
   for(const m of sorted){
     const tr=document.createElement("tr");
-    if(m.sym===SELECTED) tr.className="sel";
+    const classes=[];
+    if(m.sym===SELECTED) classes.push("sel");
+    if(m.liveActionable) classes.push("liveact");
+    else if(m.actionable) classes.push("act");
+    tr.className=classes.join(" ");
     if(m.error){
-      tr.innerHTML=`<td>${m.sym}</td><td class="state st-err" colspan="13">— no data — ${m.error}</td>`;
+      tr.innerHTML=`<td></td><td>${m.sym}</td><td class="state st-err" colspan="17">— no data — ${m.error}</td>`;
     }else{
-      const trigTxt = m.trig!=null?`${m.bars[m.trig].hm} <span class="dim">${m.trigPhase}</span>`:"—";
-      const tagTxt  = m.tagged!=null?m.bars[m.tagged].hm:"—";
+      const trigTxt = m.trig!=null?`${m.bars[m.trig].hm}`:"—";
+      const tagTxt  = m.tagged!=null?m.bars[m.tagged].hm:(m.stopped!=null?`<span class="neg">✕</span>`:"—");
       const erTag = ER_SET.has(m.sym)?'<span class="erflag">ER</span>':'';
+      const pMark = PAPER.has(m.sym)?'<span class="paper-mark">P</span>':'';
+      const mark = m.liveActionable?' ◆':(m.actionable?' ●':'');
+      const sig = m.signal||"FLAT";
       tr.innerHTML=
-        `<td>${m.sym}${erTag}</td>`+
+        `<td class="edge">${m.edge??0}</td>`+
+        `<td>${m.sym}${erTag}${pMark}${mark}</td>`+
+        `<td><span class="grade ${gradeCls(m.grade)}">${m.grade||"–"}</span></td>`+
+        `<td><span class="sig sig-${sig}">${sig}</span></td>`+
         `<td class="state ${m.cls}">${m.state}</td>`+
         `<td class="${cls(m.gapPct)}">${pct(m.gapPct,true)}</td>`+
         `<td>${f2(m.last.c)}</td>`+
         `<td><span class="b">${f2(m.bNow)}</span></td>`+
         `<td><span class="o">${f2(m.oNow)}</span></td>`+
+        `<td class="${cls(m.distStd)}" title="σ=${f2(m.sNow)}">${m.distStd==null?"—":((m.distStd>0?"+":"")+m.distStd.toFixed(2))}</td>`+
         `<td class="${cls(m.dBluePct)}">${pct(m.dBluePct,true)}</td>`+
+        `<td class="${m.R!=null&&m.R>=1?"pos":(m.R!=null?"neg":"dim")}">${m.R!=null?m.R.toFixed(2):"—"}</td>`+
         `<td>${m.runwayPct!=null?pct(m.runwayPct,false):"—"}</td>`+
         `<td>${m.liveToOrangePct!=null?pct(m.liveToOrangePct,false):"—"}</td>`+
-        `<td>${m.rvol!=null?m.rvol.toFixed(2)+"×":"—"}</td>`+
+        `<td title="${m.rvol!=null?`baseline n=${m.rvolN}`:`need ≥${RVOL_MIN_PRIORS} priors`}">${m.rvol!=null?m.rvol.toFixed(2)+"×":"—"}${m.rvolN?` <span class="dim">n=${m.rvolN}</span>`:""}</td>`+
         `<td>${m.gapOK?m.fake:"—"}</td>`+
         `<td>${trigTxt}</td>`+
         `<td>${tagTxt}</td>`+
-        `<td class="${cls(m.capturePct)}">${m.capturePct!=null?(pct(m.capturePct,true)+(m.tagged==null?' <span class="dim" style="font-style:italic">open</span>':'')):"—"}</td>`;
+        `<td class="${cls(m.capturePct)}">${m.capturePct!=null?(pct(m.capturePct,true)+(m.tagged==null&&m.stopped==null?' <span class="dim" style="font-style:italic">open</span>':'')):"—"}</td>`;
     }
     tr.addEventListener("click",()=>{ if(!m.error){ SELECTED=m.sym; renderLedger(); renderDetail(); } });
     tb.appendChild(tr);
@@ -820,12 +1175,26 @@ function renderProv(rows){
   }
 }
 
-/* ============ chart ============ */
+/* ============ chart + trade card ============ */
+function togglePaper(sym){
+  const tk = sym || SELECTED;
+  if(!tk) return;
+  if(PAPER.has(tk)) PAPER.delete(tk);
+  else {
+    const m = MODEL.find(x=>x.sym===tk&&!x.error) || {};
+    PAPER.set(tk, {
+      ts: Date.now(), side: m.side, entry: m.entry, stop: m.stopPx,
+      target: m.targetAtTrig, grade: m.grade, edge: m.edge, signal: m.signal,
+    });
+  }
+  renderLedger(); renderDetail();
+}
 function renderDetail(){
   const m=MODEL.find(x=>x.sym===SELECTED&&!x.error); const sec=document.getElementById("detail");
   if(!m){ sec.style.display="none"; return; }
   sec.style.display="block";
-  document.getElementById("dtitle").textContent=`${m.sym} — ${m.d1} → ${m.d0} · ${m.state}`;
+  const modeTag = m.setupMode ? ` · ${m.setupMode}` : "";
+  document.getElementById("dtitle").textContent=`${m.sym} — ${m.d1} → ${m.d0} · ${m.state} · grade ${m.grade} · edge ${m.edge}${modeTag}`;
   const cv=document.getElementById("chart");
   const dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=360;
   cv.width=W*dpr; cv.height=H*dpr;
@@ -835,11 +1204,20 @@ function renderDetail(){
   let lo=Infinity,hi=-Infinity;
   for(let i=i0;i<=iN;i++){ const b=m.bars[i];
     lo=Math.min(lo, b.hlReal?b.l:b.c); hi=Math.max(hi, b.hlReal?b.h:b.c);
-    if(m.blue[i]!=null){lo=Math.min(lo,m.blue[i]);hi=Math.max(hi,m.blue[i]);}
-    if(m.orange[i]!=null){lo=Math.min(lo,m.orange[i]);hi=Math.max(hi,m.orange[i]);} }
+    if(m.blue[i]!=null){
+      lo=Math.min(lo,m.blue[i]); hi=Math.max(hi,m.blue[i]);
+      if(m.sigma && m.sigma[i]!=null){
+        lo=Math.min(lo, m.blue[i]-m.sigma[i]); hi=Math.max(hi, m.blue[i]+m.sigma[i]);
+      }
+    }
+    if(m.orange[i]!=null){lo=Math.min(lo,m.orange[i]);hi=Math.max(hi,m.orange[i]);}
+  }
+  if(m.stopPx!=null){ lo=Math.min(lo,m.stopPx); hi=Math.max(hi,m.stopPx); }
+  if(m.targetAtTrig!=null){ lo=Math.min(lo,m.targetAtTrig); hi=Math.max(hi,m.targetAtTrig); }
   lo=Math.min(lo,m.priorClose); hi=Math.max(hi,m.priorClose);
   const pad=(hi-lo)*0.06||1; lo-=pad; hi+=pad;
   const X=i=>padL+(i-i0)/(n-1||1)*plotW, Y=p=>padT+(1-(p-lo)/(hi-lo))*plotH;
+  // pre/after hours shade
   g.fillStyle="#efe8d4";
   let runStart=null;
   for(let i=i0;i<=iN+1;i++){
@@ -847,61 +1225,114 @@ function renderDetail(){
     if(off&&runStart==null) runStart=i;
     if((!off||i===iN+1)&&runStart!=null){ g.fillRect(X(runStart),padT,Math.max(1,X(Math.min(i,iN))-X(runStart)),plotH); runStart=null; }
   }
+  // blue ±1σ band
+  if(m.sigma){
+    g.fillStyle="rgba(36,86,164,0.08)";
+    g.beginPath();
+    let first=true;
+    for(let i=i0;i<=iN;i++){
+      if(m.blue[i]==null||m.sigma[i]==null) continue;
+      const x=X(i), y=Y(m.blue[i]+m.sigma[i]);
+      if(first){ g.moveTo(x,y); first=false; } else g.lineTo(x,y);
+    }
+    for(let i=iN;i>=i0;i--){
+      if(m.blue[i]==null||m.sigma[i]==null) continue;
+      g.lineTo(X(i), Y(m.blue[i]-m.sigma[i]));
+    }
+    g.closePath(); g.fill();
+  }
   const dayIdx=m.bars.findIndex((b,idx)=>idx>=i0&&b.d===m.d0);
   if(dayIdx>i0){ g.strokeStyle="#b7ad97"; g.lineWidth=1; g.beginPath(); g.moveTo(X(dayIdx),padT); g.lineTo(X(dayIdx),padT+plotH); g.stroke(); }
   g.font="10px 'IBM Plex Mono',monospace"; g.fillStyle="#8a8272"; g.strokeStyle="#e2dac6";
   for(let t=0;t<=4;t++){ const p=lo+(hi-lo)*t/4, y=Y(p); g.beginPath(); g.moveTo(padL,y); g.lineTo(W-padR,y); g.stroke(); g.fillText(p.toFixed(2),W-padR+6,y+3); }
   g.setLineDash([4,4]); g.strokeStyle="#8a8272"; g.beginPath(); g.moveTo(padL,Y(m.priorClose)); g.lineTo(W-padR,Y(m.priorClose)); g.stroke(); g.setLineDash([]);
   g.fillText("prior close "+m.priorClose.toFixed(2), padL+4, Y(m.priorClose)-4);
+  // stop / target levels from trigger forward
+  if(m.trig!=null && m.stopPx!=null){
+    g.setLineDash([3,3]); g.strokeStyle="#8c2f22"; g.lineWidth=1;
+    g.beginPath(); g.moveTo(X(m.trig),Y(m.stopPx)); g.lineTo(W-padR,Y(m.stopPx)); g.stroke();
+    g.fillStyle="#8c2f22"; g.fillText("stop "+m.stopPx.toFixed(2), W-padR-70, Y(m.stopPx)-3);
+  }
+  if(m.trig!=null && m.targetAtTrig!=null){
+    g.setLineDash([3,3]); g.strokeStyle="#c26414"; g.lineWidth=1;
+    g.beginPath(); g.moveTo(X(m.trig),Y(m.targetAtTrig)); g.lineTo(W-padR,Y(m.targetAtTrig)); g.stroke();
+    g.fillStyle="#c26414"; g.fillText("tgt "+m.targetAtTrig.toFixed(2), W-padR-70, Y(m.targetAtTrig)-3);
+  }
+  g.setLineDash([]);
   const step=Math.max(1,Math.floor(n/6));
   g.fillStyle="#8a8272";
   for(let i=i0;i<=iN;i+=step){ g.fillText(m.bars[i].hm,X(i)-14,H-8); }
+  // orange
   g.lineWidth=1.8; g.strokeStyle="#c26414"; g.beginPath(); let started=false;
   for(let i=i0;i<=iN;i++){ const v=m.orange[i]; if(v==null) continue; const x=X(i),y=Y(v); if(!started){g.moveTo(x,y);started=true;} else g.lineTo(x,y); }
   g.stroke();
+  // blue
   g.strokeStyle="#2456a4"; g.beginPath(); started=false;
   for(let i=i0;i<=iN;i++){ const v=m.blue[i]; if(v==null) continue; const x=X(i),y=Y(v); if(!started){g.moveTo(x,y);started=true;} else g.lineTo(x,y); }
   g.stroke();
+  // price
   g.strokeStyle="#17150f"; g.lineWidth=1.1; g.beginPath(); started=false;
   for(let i=i0;i<=iN;i++){ const x=X(i),y=Y(m.bars[i].c); if(!started){g.moveTo(x,y);started=true;} else g.lineTo(x,y); }
   g.stroke();
   function mark(i,sym,color,dy){ if(i==null) return; g.fillStyle=color; g.font="12px 'IBM Plex Mono',monospace"; g.fillText(sym,X(i)-4,Y(m.bars[i].c)+(dy||-8)); }
   if(m.openIdx>=0) mark(m.openIdx,"○","#6b6455",-8);
   mark(m.firstBreak,"◇","#8a6b13",-8);
-  if(m.trig!=null) mark(m.trig,m.dir>0?"▼":"▲",m.dir>0?"#8c2f22":"#2d6a2f",m.dir>0?-8:14);
-  if(m.tagged!=null){ g.fillStyle="#c26414"; g.beginPath(); g.arc(X(m.tagged),Y(m.orange[m.tagged]),4,0,Math.PI*2); g.fill(); }
+  if(m.trig!=null){
+    const shortSide = m.setupMode==="mdrev" ? m.mdSide==="short" : m.dir>0;
+    mark(m.trig, shortSide?"▼":"▲", shortSide?"#8c2f22":"#2d6a2f", shortSide?-8:14);
+  }
+  if(m.tagged!=null){
+    const ty = m.targetAtTrig!=null ? m.targetAtTrig : (m.orange[m.tagged]||m.bars[m.tagged].c);
+    g.fillStyle="#c26414"; g.beginPath(); g.arc(X(m.tagged),Y(ty),4,0,Math.PI*2); g.fill();
+  }
+  if(m.stopped!=null) mark(m.stopped,"✕","#8c2f22",-10);
+
+  const paperOn = PAPER.has(m.sym);
   const tc=document.getElementById("tradecard");
   const rows=[
+    ["Grade / Edge / Signal", `<span class="grade ${gradeCls(m.grade)}">${m.grade}</span> · <span class="edge">${m.edge??0}</span> · <span class="sig sig-${m.signal}">${m.signal}</span>`],
+    ["Setup mode", m.setupMode || "—"],
+    ["Side", m.side || "—"],
     ["Gap", `${pct(m.gapPct,true)} <span class="dim">(${m.gapBasis})</span>`],
-    ["Direction", m.gapOK?(m.dir>0?"gap ▲ — fade candidate: short":"gap ▼ — fade candidate: long"):"below gap filter"],
-    ["Blue (day VWAP)", `<span class="b">${f2(m.bNow)}</span>`],
-    ["Orange (2-day VWAP)", `<span class="o">${f2(m.oNow)}</span>`],
+    ["Blue (day VWAP ±σ)", `<span class="b">${f2(m.bNow)}</span> · σ ${f2(m.sNow)} · dist ${m.distStd==null?"—":m.distStd.toFixed(2)+"σ"}`],
+    ["Orange (prior-day VWAP)", `<span class="o">${f2(m.oNow)}</span>`],
     ["Last · Δ blue", `${f2(m.last.c)} · ${pct(m.dBluePct,true)}`],
-    ["First break", m.firstBreak!=null?m.bars[m.firstBreak].hm:"—"],
-    ["Fakeouts before trigger", m.gapOK?String(m.fake):"—"],
-    ["Confirmed trigger", m.trig!=null?`${m.bars[m.trig].hm} (${m.trigPhase}) @ ${f2(m.entry)}`:"—"],
-    ["Target at trigger (orange)", m.trig!=null?f2(m.targetAtTrig):"—"],
-    ["Runway @ trigger (frozen)", m.runwayPct!=null?pct(m.runwayPct,false):"—"],
-    ["Live dist. to orange (now)", m.liveToOrangePct!=null?pct(m.liveToOrangePct,false):"—"],
-    ["Orange tagged", m.tagged!=null?`${m.bars[m.tagged].hm} ✓`:"—"],
-    ["Capture (realized/open)", m.capturePct!=null?(pct(m.capturePct,true)+(m.tagged==null?" (open)":" (realized)")):"—"],
-    ["RVOL (same-minute, ≤4 prior)", m.rvol!=null?m.rvol.toFixed(2)+"×":"—"],
+    ["Entry @ trigger", m.trig!=null?`${m.bars[m.trig].hm} (${m.trigPhase}) @ ${f2(m.entry)}`:"—"],
+    ["Stop (blue ± ATR/σ)", m.stopPx!=null?`<span class="neg">${f2(m.stopPx)}</span>`:"—"],
+    ["Target", m.targetAtTrig!=null?`<span class="o">${f2(m.targetAtTrig)}</span>`:"—"],
+    ["R:R · Risk% · Runway%", `${m.R!=null?m.R.toFixed(2):"—"} · ${m.riskPct!=null?pct(m.riskPct,false):"—"} · ${m.runwayPct!=null?pct(m.runwayPct,false):"—"}`],
+    ["Live dist. to orange", m.liveToOrangePct!=null?pct(m.liveToOrangePct,false):"—"],
+    ["First break · Fakes", `${m.firstBreak!=null?m.bars[m.firstBreak].hm:"—"} · ${m.gapOK?m.fake:"—"}`],
+    ["Tagged / Stopped", `${m.tagged!=null?m.bars[m.tagged].hm+" ✓":"—"} / ${m.stopped!=null?m.bars[m.stopped].hm+" ✕":"—"}`],
+    ["Capture (realized/open)", m.capturePct!=null?(pct(m.capturePct,true)+(m.tagged==null&&m.stopped==null?" (open)":" (closed)")):"—"],
+    ["RVOL (n)", m.rvol!=null?`${m.rvol.toFixed(2)}× <span class="dim">(n=${m.rvolN})</span>`:`— <span class="dim">(n=${m.rvolN})</span>`],
+    ["Sessions", `${m.sessionN} days · ${m.d1} → ${m.d0} · ${Y_RANGE}/${Y_INTERVAL}`],
+    ["Actionable", (m.liveActionable?"live ◆":(m.actionable?"yes ●":"no")) + (m.late?" · LATE":"")],
   ];
-  tc.innerHTML=`<h3>${m.sym} trade card</h3><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+  tc.innerHTML=
+    `<h3>${m.sym} trade card</h3>`+
+    `<div style="margin:0 0 8px"><button type="button" class="secondary ${paperOn?"paper-on":""}" id="paperbtn">${paperOn?"Paper ✓":"Paper book"}</button></div>`+
+    `<table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+  document.getElementById("paperbtn")?.addEventListener("click", e => { e.stopPropagation(); togglePaper(m.sym); });
 }
 
 /* ============ CSV ============ */
 function exportCSV(){
-  const head=["symbol","earnings_flag","state","gap_pct","gap_basis","last","blue_day_vwap","orange_2day_vwap","delta_blue_pct","runway_at_trigger_pct","now_to_orange_pct","rvol","fakeouts","trigger_et","trigger_phase","tagged_et","capture_pct","capture_status","focus_session","prior_session"];
+  const head=["symbol","earnings_flag","grade","edge","signal","side","setup_mode","state","gap_pct","gap_basis","last","blue_day_vwap","blue_sigma","dist_std","orange_2day_vwap","delta_blue_pct","entry","stop","target","rr","risk_pct","runway_at_trigger_pct","now_to_orange_pct","rvol","rvol_n","session_n","fakeouts","trigger_et","trigger_phase","tagged_et","stopped_et","capture_pct","capture_status","actionable","late","focus_session","prior_session","fetch_range"];
   const lines=[head.join(",")];
   for(const m of rankSort(MODEL)){
     if(m.error){ lines.push([m.sym,"","ERROR: "+m.error.replace(/,/g,";")].join(",")); continue; }
-    lines.push([m.sym, ER_SET.has(m.sym)?"1":"0", `"${m.state}"`, f2(m.gapPct), `"${m.gapBasis}"`, f2(m.last.c), f2(m.bNow), f2(m.oNow), f2(m.dBluePct),
+    lines.push([m.sym, ER_SET.has(m.sym)?"1":"0", m.grade||"", m.edge??"", m.signal||"", m.side||"", m.setupMode||"",
+      `"${m.state}"`, f2(m.gapPct), `"${m.gapBasis}"`, f2(m.last.c), f2(m.bNow), f2(m.sNow), m.distStd!=null?m.distStd.toFixed(3):"",
+      f2(m.oNow), f2(m.dBluePct), f2(m.entry), f2(m.stopPx), f2(m.targetAtTrig),
+      m.R!=null?m.R.toFixed(3):"", m.riskPct!=null?f2(m.riskPct):"",
       m.runwayPct!=null?f2(m.runwayPct):"", m.liveToOrangePct!=null?f2(m.liveToOrangePct):"",
-      m.rvol!=null?m.rvol.toFixed(3):"", m.gapOK?m.fake:"",
+      m.rvol!=null?m.rvol.toFixed(3):"", m.rvolN||0, m.sessionN||0, m.gapOK?m.fake:"",
       m.trig!=null?m.bars[m.trig].hm:"", m.trigPhase||"", m.tagged!=null?m.bars[m.tagged].hm:"",
-      m.capturePct!=null?f2(m.capturePct):"", m.capturePct!=null?(m.tagged==null?"open":"realized"):"",
-      m.d0, m.d1].join(","));
+      m.stopped!=null?m.bars[m.stopped].hm:"",
+      m.capturePct!=null?f2(m.capturePct):"", m.capturePct!=null?(m.tagged==null&&m.stopped==null?"open":"closed"):"",
+      m.actionable?"1":"0", m.late?"1":"0",
+      m.d0, m.d1, Y_RANGE].join(","));
   }
   const blob=new Blob([lines.join("\n")],{type:"text/csv"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
@@ -909,7 +1340,7 @@ function exportCSV(){
 }
 
 /* ============ settings persistence ============ */
-const LS_KEY = "blueline:v1";
+const LS_KEY = "blueline:v2";
 function saveSettings(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify({
@@ -918,7 +1349,10 @@ function saveSettings(){
       kconf: document.getElementById("kconf").value,
       anchor: document.getElementById("anchor").value,
       erlist: document.getElementById("erlist").value,
+      grademin: document.getElementById("grademin")?.value || "C",
+      liveint: document.getElementById("liveint")?.value || "45",
       auto: document.getElementById("auto").checked,
+      actonly: document.getElementById("actonly")?.checked || false,
       autoscan: document.getElementById("autoscan").checked,
       statefilter: document.getElementById("statefilter")?.value || "ALL",
     }));
@@ -926,27 +1360,46 @@ function saveSettings(){
 }
 function loadSettings(){
   try{
-    const s = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    // migrate v1 → v2 if needed
+    let raw = localStorage.getItem(LS_KEY) || localStorage.getItem("blueline:v1");
+    const s = JSON.parse(raw || "null");
     if (!s) return;
     if (s.watch) document.getElementById("watch").value = s.watch;
     if (s.gapmin != null) document.getElementById("gapmin").value = s.gapmin;
     if (s.kconf != null) document.getElementById("kconf").value = s.kconf;
     if (s.anchor) document.getElementById("anchor").value = s.anchor;
     if (s.erlist != null) document.getElementById("erlist").value = s.erlist;
+    if (s.grademin && document.getElementById("grademin")) document.getElementById("grademin").value = s.grademin;
+    if (s.liveint && document.getElementById("liveint")) document.getElementById("liveint").value = s.liveint;
     if (s.auto) document.getElementById("auto").checked = true;
+    if (s.actonly && document.getElementById("actonly")) document.getElementById("actonly").checked = true;
     if (s.autoscan) document.getElementById("autoscan").checked = true;
     if (s.statefilter && document.getElementById("statefilter")) document.getElementById("statefilter").value = s.statefilter;
   }catch(e){}
 }
 
-/* ============ auto refresh ============ */
+function liveIntervalMs(){
+  const sec = Math.max(15, Math.min(300, parseInt(document.getElementById("liveint")?.value)||45));
+  return sec * 1000;
+}
+function armLiveLoop(){
+  if(TIMER){ clearInterval(TIMER); TIMER=null; }
+  if(!document.getElementById("auto")?.checked) return;
+  TIMER=setInterval(()=>{
+    const p=etParts(new Date()); const ph=phaseOf(p.mins,p.wd);
+    if(!/CLOSED/.test(ph)&&!SCANNING) scan();
+  }, liveIntervalMs());
+}
+
+/* ============ auto refresh / filters / keys ============ */
 document.getElementById("auto").addEventListener("change",e=>{
-  saveSettings();
-  if(TIMER){clearInterval(TIMER);TIMER=null;}
-  if(e.target.checked){ TIMER=setInterval(()=>{ const p=etParts(new Date()); const ph=phaseOf(p.mins,p.wd); if(!/CLOSED/.test(ph)&&!SCANNING) scan(); },60000); }
+  saveSettings(); armLiveLoop();
 });
+document.getElementById("liveint")?.addEventListener("change", ()=>{ saveSettings(); armLiveLoop(); });
 document.getElementById("autoscan")?.addEventListener("change", saveSettings);
-document.getElementById("statefilter")?.addEventListener("change", () => { saveSettings(); renderLedger(); });
+document.getElementById("actonly")?.addEventListener("change", ()=>{ saveSettings(); renderLedger(); renderSummary(); });
+document.getElementById("grademin")?.addEventListener("change", ()=>{ saveSettings(); renderLedger(); renderSummary(); });
+document.getElementById("statefilter")?.addEventListener("change", () => { saveSettings(); renderLedger(); renderSummary(); });
 ["watch","gapmin","kconf","anchor","erlist"].forEach(id => {
   document.getElementById(id)?.addEventListener("change", saveSettings);
 });
@@ -968,7 +1421,7 @@ document.querySelector("table.ledger thead")?.addEventListener("click", e => {
   if (!th) return;
   const key = th.dataset.sort;
   if (SORT_KEY === key) SORT_DIR *= -1;
-  else { SORT_KEY = key; SORT_DIR = key === "weight" ? 1 : -1; }
+  else { SORT_KEY = key; SORT_DIR = (key === "weight" || key === "sym") ? 1 : -1; }
   document.querySelectorAll("table.ledger th").forEach(h => h.classList.remove("sorted"));
   th.classList.add("sorted");
   renderLedger();
@@ -981,8 +1434,9 @@ document.addEventListener("keydown", e => {
     return;
   }
   if (e.key === "s" || e.key === "S"){ e.preventDefault(); scan(); }
+  if (e.key === "p" || e.key === "P"){ e.preventDefault(); togglePaper(); }
   if (e.key === "/"){ e.preventDefault(); document.getElementById("watch")?.focus(); }
-  if (e.key >= "1" && e.key <= "4"){
+  if (e.key >= "1" && e.key <= "5"){
     const btns = document.querySelectorAll("#presets .preset");
     const b = btns[+e.key - 1];
     if (b){ document.getElementById("watch").value = b.dataset.list; saveSettings(); }
@@ -996,16 +1450,13 @@ document.getElementById("scanbtn")?.addEventListener("click", () => scan());
   loadSettings();
   await probeBackend();
   setFeedBadge();
-  if (document.getElementById("auto")?.checked){
-    document.getElementById("auto").dispatchEvent(new Event("change"));
-  }
+  armLiveLoop();
   const hasLocal = FEED_MODE === "local" && API_BASE;
   if (!hasLocal){
     setStatus("<b>No local chart relay.</b> Public CORS proxies usually fail. In a terminal run:<br><code>cd ~/Desktop/blueline-orangeline && python3 server.py</code><br>then open <code>http://127.0.0.1:8780/</code> (not the GitHub Pages URL) and press Scan.", true);
     FEED_MODE = "dead"; setFeedBadge();
   } else {
-    setStatus("Local relay on — scanning…");
-    // Always auto-scan when local backend is healthy — empty table is never useful
+    setStatus("Local relay on — scanning with Blueline + VWAP Blue analytics…");
     scan();
   }
   if (document.getElementById("autoscan")) document.getElementById("autoscan").checked = true;
