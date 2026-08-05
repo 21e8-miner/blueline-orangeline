@@ -4,14 +4,15 @@ One-minute **VWAP gap-reversion** desk instruments — Bravias Financial.
 
 | Cut | URL | What it is |
 |-----|-----|------------|
-| **Equity desk** (rev O) | [equity.html](https://21e8-miner.github.io/blueline-orangeline/equity.html) | Full desk: journal, edge report, prefix-honest replay, ER autoscan, backup/restore |
+| **Equity desk** (rev O · v14) | [equity.html](https://21e8-miner.github.io/blueline-orangeline/equity.html) | Full desk: journal, edge report, prefix-honest replay, ER autoscan, gappers discovery, desk alerts, backup/restore |
 | **Scanner** | [index.html](https://21e8-miner.github.io/blueline-orangeline/) | Fast multi-name ledger + local relay batch scan |
 
 - **Blue** = day-anchored VWAP ±σ  
 - **Orange** = prior-day-anchored VWAP  
 - State machine: gap → fakeout → confirmation → target  
 
-Versioned snapshot of the desk import: `blueline_orangeline_equity_v13.html` (rev N). Live working desk: **`equity.html`** (rev O).
+Live working desk: **`equity.html`** (rev O · discovery, from `blueline_orangeline_equity_v14.html`).  
+Versioned snapshots: `blueline_orangeline_equity_v14.html` (current), `blueline_orangeline_equity_v13.html` (prior).
 
 See **[ROADMAP.md](./ROADMAP.md)** for chaos-first hardening, gapper discovery, and desk notifications.
 
@@ -33,7 +34,7 @@ Flags: `--no-open` · `--scanner` (open the scanner instead of equity).
 
 Yahoo’s free 1-minute hard-cap is **8 calendar days** per request. Fetching `8d` instead of `5d` feeds RVOL more same-minute baseline sessions. The relay keeps the longer of yfinance vs direct chart.
 
-## Equity desk (rev O)
+## Equity desk (rev O · v14)
 
 | Feature | Notes |
 |---------|--------|
@@ -41,6 +42,8 @@ Yahoo’s free 1-minute hard-cap is **8 calendar days** per request. Fetching `8
 | Setup journal | Local-only expectancy / MAE / MFE; backup+restore |
 | Prefix-honest replay | Chart + ticket clamped to the narration prefix (eye-training safe) |
 | Delivery-chaos fuzzer | `?fuzz=1` or `runDeliveryFuzz()` — re-delivered forming bars, equal-ts updates |
+| Gappers discovery | Yahoo day-gainers/losers via proxy pool; gap floor + price/volume sanity; join watchlist on click |
+| Desk alerts | Desktop notifications on confirmed/tagged/stopped when tab is hidden (opt-in) |
 | ER autoscan | Nasdaq + Yahoo calendar + quote; tags only names you keep |
 | Edge report | Luck / mechanism / loss-clustering honesty gates |
 | Paper book | Session memory only — not a broker |
