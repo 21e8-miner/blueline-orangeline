@@ -741,7 +741,7 @@
         <h1><span class="b">BLUE LINE</span><span class="slash">⁄</span><span class="o">ORANGE LINE</span></h1>
         <div class="foliorow">
             <span id="folio-date">—</span>
-            <span>Vol. I · No. 5 · Desk Cut · Equities · rev O (discovery)</span>
+            <span>Vol. I · No. 5 · Desk Cut · Equities · rev Q (desk sense)</span>
             <span><span id="wire" class="down">FEED: OFF</span> · <span id="folio-clock">— ET</span></span>
         </div>
         <hr class="rule-orange">
@@ -774,6 +774,8 @@
         <div class="ctl"><label>&nbsp;</label><button class="secondary" id="jrnbtn" onclick="exportJournal()" title="Export the persistent setup journal (all symbols, all sessions)">Journal</button></div>
         <div class="ctl"><label>&nbsp;</label><button class="secondary" id="bkbtn" onclick="exportDesk()" title="Download the whole desk state — journals, ledgers, paper record, backfill progress, settings — as one JSON file">Backup</button></div>
         <div class="ctl"><label>&nbsp;</label><button class="secondary" id="rsbtn" onclick="$('importfile').click()" title="Restore/merge a desk backup — journals merge by date (current wins), ledgers fill gaps, nothing is overwritten destructively">Restore</button><input type="file" id="importfile" accept="application/json" style="display:none" onchange="importDesk(this.files)"></div>
+        <div class="ctl"><label>&nbsp;</label><button class="secondary" id="briefbtn" onclick="showBrief()" title="Compose the end-of-session desk brief — also composes itself automatically at the 16:00 cap">Brief</button></div>
+        <div class="ctl"><label>&nbsp;</label><button class="secondary" id="docbtn" onclick="runDoctor()" title="Audit the desk memory: journals, ledgers, signatures, storage — read-only, changes nothing">Doctor</button></div>
         <div class="ctl"><label>&nbsp;</label><div class="chk"><input type="checkbox" id="beep"> <span>Alerts 🔔</span></div></div>
     <div class="ctl"><label>&nbsp;</label><div class="chk"><input type="checkbox" id="autoscan" title="Scan automatically when this page opens during pre-market or regular hours"> <span>Auto-scan</span></div></div>
         <div class="ctl"><label>&nbsp;</label><button class="secondary" onclick="toggleDark()" title="Toggle dark mode (D)">◐</button></div>
@@ -809,9 +811,11 @@
         </div>
     </section>
 
+    <details id="briefwrap" style="margin:8px 14px"><summary>Desk brief</summary><pre id="briefbox" style="white-space:pre-wrap"></pre><button class="secondary" onclick="copyBrief()">Copy</button></details>
+
     <footer>
         <div class="fine">
-            Data: Yahoo Finance chart API via 7 public CORS proxies (pruned to live services) plus your own relay with circuit-breaker recovery and latency-weighted selection. Earnings autoscan: Nasdaq + Yahoo calendar + Yahoo v7 quote. VWAP & signal logic run over pre-market + regular hours; after-hours bars display but never trigger. History: initial 5-day load, then an automatic, resumable 30-day deep backfill in 7-day pages — each completed window is remembered locally, so interrupted runs pick up exactly where they stopped; when the free-proxy pool's token budget is drained the backfill pauses with auto-resume (up to 5×, backing off to 8 min) instead of aborting, yields to live repolls, and paces itself adaptively (faster off-hours or through MY PROXY) (Yahoo's per-request cap on 1-minute data), evaluated once and stored in a local setup journal (this browser only, never uploaded) that keeps growing with use — expectancy, win rate, median R, winners' MAE and losers' MFE all read from the journal and stay descriptive of it. β is OLS on aligned 1-minute session returns vs SPY over the loaded window; Gappers queries Yahoo's predefined day-gainers/day-losers screeners through the same pool with full error trails; candidates must clear your gap floor plus sanity filters (price >= $5, volume >= 500k †) and join the watchlist only on your explicit click — and the endpoint is unverifiable from the build sandbox, so like the ER autoscan it meets reality on your first click and fails loudly if gated. During replay the chart, like the narration, is computed strictly from the prefix — nothing on screen knows the future. When the tab is hidden and Alerts is on, confirmed/tagged/stopped states also raise a desktop notification (permission asked once). Anytime evidence † is a test-martingale (testing-by-betting): capital compounds one bet per tape day on clipped pooled R under a mixture of bet fractions; by Ville's inequality the 20×/100× thresholds are 95%/99% evidence valid under continuous daily monitoring — unlike the σ luck check, which is exact only at a single pre-planned look (both are shown deliberately). Implied Kelly † is a scale illustration with a leave-one-day-out stability range, never sizing advice. Time-to-resolution is Kaplan–Meier with EOD treated as right-censoring. Robust β is the Theil–Sen median-of-slopes on 15-minute bucket returns — divergence from OLS flags outlier-driven fits. Rule sensitivity † re-evaluates only the days currently in memory under 18 neighboring rule-sets (K 2–4 × gap 0.75–1.5 × buffer 0.25–0.5σ) and reports the dispersion — a fragility probe that deliberately refuses to rank cells. Triggers require an established VWAP (>10 elapsed bars), a target on the reversion side of entry, and a stop distance above a 0.02% floor (†, correctness constants — degenerate pre-market arm-ups under earlier revisions are excluded from all analysis with a stated count). Polling is wall-clock aligned (:04 past each minute) so just-closed bars arrive seconds old, with one relay-gated follow-up for symbols mid-decision; journal records carry a desk-parameter signature and every analysis panel excludes records evaluated under different rules (stated when it happens) — analog shapes are deliberately exempt, being rule-independent; Backup/Restore moves the entire desk state (journals, ledgers, paper record, backfill progress, settings) as one JSON file with non-destructive date-merge. The Edge report header names the hypothesized edge source and runs three honesty gates: a luck check (pooled expectancy against its date-clustered standard error — same-day setups are one bet, not many), a mechanism check (the named source predicts idiosyncratic-gap setups outperform market-driven ones; the panel says plainly when the data contradicts it), and loss-clustering diagnostics (worst cumulative-R run and longest losing streak — bad days arrive together). Friction R † is your own all-in cost estimate per round trip, subtracted transparently as ‘net’; the journal never invents costs. Changepoint timing is the exact one-sided CUSUM likelihood-ratio maximization (the FOCuS statistic, threshold e^-10 †) on standardized reversion-direction deviations; analog days are z-normalized shape retrieval over 15-minute session paths (matrix-profile discipline — retrieval, not prediction); outcome bands are split-conformal empirical quantiles with the finite-sample (n+1) rank adjustment, assuming exchangeable setups †; the meta-label logit follows the AFML pattern (journal outcomes are triple-barrier labels) and is only reported with purged leave-one-date-out CV against base rate. The Edge report pools the journal across the watchlist and splits by direction, gap size, phase, late-cut, market-vs-idio (historical days classified with each symbol's CURRENT β against the stored SPY gap ledger — an approximation, flagged †) and earnings days (known only from the day the ER autoscan ran); the market/idio gap split and the 60% market-driven threshold (†) are context, not gates. Paper trades are hypothetical bookkeeping against real prints: fills idealized at bar closes, no slippage or fees, session-only (never stored). A screening instrument, not investment advice. Engine: <span id="engstat">—</span>. Generated <span id="genstamp">—</span>.
+            Data: Yahoo Finance chart API via 7 public CORS proxies (pruned to live services) plus your own relay with circuit-breaker recovery and latency-weighted selection. Earnings autoscan: Nasdaq + Yahoo calendar + Yahoo v7 quote. VWAP & signal logic run over pre-market + regular hours; after-hours bars display but never trigger. History: initial 5-day load, then an automatic, resumable 30-day deep backfill in 7-day pages — each completed window is remembered locally, so interrupted runs pick up exactly where they stopped; when the free-proxy pool's token budget is drained the backfill pauses with auto-resume (up to 5×, backing off to 8 min) instead of aborting, yields to live repolls, and paces itself adaptively (faster off-hours or through MY PROXY) (Yahoo's per-request cap on 1-minute data), evaluated once and stored in a local setup journal (this browser only, never uploaded) that keeps growing with use — expectancy, win rate, median R, winners' MAE and losers' MFE all read from the journal and stay descriptive of it. β is OLS on aligned 1-minute session returns vs SPY over the loaded window; The morning line (first pre-market scan of the day) and the evening brief bookend each session; the evidence sparkline draws the capital path by tape day on a log scale with the 20\u00d7/100\u00d7 thresholds. Open confirmed setups carry a KM read against the winners' median time-to-tag \u2014 descriptive, not an exit signal \u2014 and when two or more same-direction setups are live the breadth line names the correlated exposure. Annotations attach a short human note to a journaled day (from replay); notes travel with the record — into analogs, backups, and merges — and are context only, never data edits: no note can change a number. The Brief composes a deterministic end-of-session narration (also automatic at the 16:00 cap) for the session journal. The Doctor is a read-only audit of the desk memory — malformed or duplicate records, parameter-signature spread, implausible ledger values, storage pressure — and changes nothing. Gappers queries Yahoo's predefined day-gainers/day-losers screeners through the same pool with full error trails; candidates must clear your gap floor plus sanity filters (price >= $5, volume >= 500k †) and join the watchlist only on your explicit click — and the endpoint is unverifiable from the build sandbox, so like the ER autoscan it meets reality on your first click and fails loudly if gated. During replay the chart, like the narration, is computed strictly from the prefix — nothing on screen knows the future. When the tab is hidden and Alerts is on, confirmed/tagged/stopped states also raise a desktop notification (permission asked once). Anytime evidence † is a test-martingale (testing-by-betting): capital compounds one bet per tape day on clipped pooled R under a mixture of bet fractions; by Ville's inequality the 20×/100× thresholds are 95%/99% evidence valid under continuous daily monitoring — unlike the σ luck check, which is exact only at a single pre-planned look (both are shown deliberately). Implied Kelly † is a scale illustration with a leave-one-day-out stability range, never sizing advice. Time-to-resolution is Kaplan–Meier with EOD treated as right-censoring. Robust β is the Theil–Sen median-of-slopes on 15-minute bucket returns — divergence from OLS flags outlier-driven fits. Rule sensitivity † re-evaluates only the days currently in memory under 18 neighboring rule-sets (K 2–4 × gap 0.75–1.5 × buffer 0.25–0.5σ) and reports the dispersion — a fragility probe that deliberately refuses to rank cells. Triggers require an established VWAP (>10 elapsed bars), a target on the reversion side of entry, and a stop distance above a 0.02% floor (†, correctness constants — degenerate pre-market arm-ups under earlier revisions are excluded from all analysis with a stated count). Polling is wall-clock aligned (:04 past each minute) so just-closed bars arrive seconds old, with one relay-gated follow-up for symbols mid-decision; journal records carry a desk-parameter signature and every analysis panel excludes records evaluated under different rules (stated when it happens) — analog shapes are deliberately exempt, being rule-independent; Backup/Restore moves the entire desk state (journals, ledgers, paper record, backfill progress, settings) as one JSON file with non-destructive date-merge. The Edge report header names the hypothesized edge source and runs three honesty gates: a luck check (pooled expectancy against its date-clustered standard error — same-day setups are one bet, not many), a mechanism check (the named source predicts idiosyncratic-gap setups outperform market-driven ones; the panel says plainly when the data contradicts it), and loss-clustering diagnostics (worst cumulative-R run and longest losing streak — bad days arrive together). Friction R † is your own all-in cost estimate per round trip, subtracted transparently as ‘net’; the journal never invents costs. Changepoint timing is the exact one-sided CUSUM likelihood-ratio maximization (the FOCuS statistic, threshold e^-10 †) on standardized reversion-direction deviations; analog days are z-normalized shape retrieval over 15-minute session paths (matrix-profile discipline — retrieval, not prediction); outcome bands are split-conformal empirical quantiles with the finite-sample (n+1) rank adjustment, assuming exchangeable setups †; the meta-label logit follows the AFML pattern (journal outcomes are triple-barrier labels) and is only reported with purged leave-one-date-out CV against base rate. The Edge report pools the journal across the watchlist and splits by direction, gap size, phase, late-cut, market-vs-idio (historical days classified with each symbol's CURRENT β against the stored SPY gap ledger — an approximation, flagged †) and earnings days (known only from the day the ER autoscan ran); the market/idio gap split and the 60% market-driven threshold (†) are context, not gates. Paper trades are hypothetical bookkeeping against real prints: fills idealized at bar closes, no slippage or fees, session-only (never stored). A screening instrument, not investment advice. Engine: <span id="engstat">—</span>. Generated <span id="genstamp">—</span>.
         </div>
         <details>
             <summary>Proxy health — <span id="proxycount">0</span> relays</summary>
@@ -1566,7 +1570,7 @@
             for (const r of recs || []) {
                 if (!r.p || r.p.length < M) continue;
                 const d = zdist(todayPath, r.p, M);
-                if (d != null) scored.push({ d: r.d, dist: d, out: r.out, rr: r.rr, conf: r.conf });
+                if (d != null) scored.push({ d: r.d, dist: d, out: r.out, rr: r.rr, conf: r.conf, note: r.note });
             }
             scored.sort((a, b) => a.dist - b.dist);
             return scored.slice(0, k || 3);
@@ -1943,6 +1947,126 @@
             }
             return out.sort((a, b) => Math.abs(b.chgPct) - Math.abs(a.chgPct));
         }
+        function journalNote(recs, d, txt) {
+            // attach a short human note to the record for date d; notes are context, never data edits
+            const clean = String(txt == null ? "" : txt).slice(0, 140);
+            let found = false;
+            const out = (recs || []).map(r => {
+                if (r.d !== d) return r;
+                found = true;
+                const c = { ...r };
+                if (clean) c.note = clean; else delete c.note;
+                return c;
+            });
+            return { recs: out, found };
+        }
+        function composeBrief(inp) {
+            // end-of-session desk brief, plain text, deterministic — the instrument narrates its day
+            const L = [];
+            L.push("BLUE LINE / ORANGE LINE \u2014 DESK BRIEF \u2014 " + inp.dateStr);
+            L.push("".padEnd(56, "\u2500"));
+            for (const r of inp.rows || []) {
+                const gap = r.gap != null ? `gap ${r.gap > 0 ? "+" : ""}${r.gap.toFixed(1)}%` : "gap \u2014";
+                let tail;
+                if (r.out === "tag") tail = `TAGGED ${r.rr > 0 ? "+" : ""}${r.rr.toFixed(2)}R`;
+                else if (r.out === "stop") tail = `STOPPED ${r.rr.toFixed(2)}R`;
+                else if (r.out === "open") tail = `CONFIRMED \u2014 still open`;
+                else if (r.out === "eod") tail = `EOD flat ${r.rr != null ? (r.rr > 0 ? "+" : "") + r.rr.toFixed(2) + "R" : ""}`.trim();
+                else tail = r.state || "no confirm";
+                L.push(`${r.sym.padEnd(6)} ${gap.padEnd(11)} ${tail}${r.grade && r.grade !== "\u2013" ? `  (${r.grade})` : ""}${r.late ? "  LATE" : ""}`);
+            }
+            const n = (inp.rows || []).filter(r => r.out === "tag" || r.out === "stop" || r.out === "eod").length;
+            L.push("".padEnd(56, "\u2500"));
+            L.push(`DAY: ${n} resolved setup${n === 1 ? "" : "s"}${inp.dayR != null ? ` \u00b7 pooled ${inp.dayR > 0 ? "+" : ""}${inp.dayR.toFixed(2)}R` : ""}`);
+            if (inp.evBefore != null && inp.evAfter != null) L.push(`EVIDENCE: capital ${inp.evBefore.toFixed(1)}\u00d7 \u2192 ${inp.evAfter.toFixed(1)}\u00d7 (anytime-valid)`);
+            if (inp.paperN) L.push(`PAPER: ${inp.paperN} trade${inp.paperN === 1 ? "" : "s"} ${inp.paperR > 0 ? "+" : ""}${inp.paperR.toFixed(2)}R`);
+            if (inp.luckTxt) L.push(`READ: ${inp.luckTxt}`);
+            return L.join("\n");
+        }
+        function deskDoctor(bundle) {
+            // audit the desk's persistent memory — the corruption classes a long-lived localStorage desk accumulates
+            const F = [];
+            const push = (level, txt) => F.push({ level, txt });
+            const journals = bundle.journals || {};
+            let total = 0, degen = 0, noted = 0;
+            const sigCount = {};
+            for (const sym in journals) {
+                const recs = journals[sym];
+                if (!Array.isArray(recs)) { push("err", `journal ${sym}: not an array`); continue; }
+                const dates = new Set();
+                for (const r of recs) {
+                    total++;
+                    if (!r || typeof r.d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.d) || typeof r.gap !== "number" || (r.dir !== 1 && r.dir !== -1))
+                        { push("err", `journal ${sym}: malformed record ${r && r.d ? "at " + r.d : "(no date)"}`); continue; }
+                    if (dates.has(r.d)) push("err", `journal ${sym}: DUPLICATE date ${r.d} \u2014 merge invariant violated`);
+                    dates.add(r.d);
+                    if (r.conf && r.rr != null && (Math.abs(r.rr) > 20 || (r.mae ?? 0) > 20 || (r.mfe ?? 0) > 20)) degen++;
+                    if (r.note) noted++;
+                    const s = r.ps == null ? "unsigned-legacy" : r.ps;
+                    sigCount[s] = (sigCount[s] || 0) + 1;
+                }
+                if (recs.length > 120) push("warn", `journal ${sym}: ${recs.length} records exceeds the 120 cap`);
+            }
+            const sigs = Object.entries(sigCount).sort((a, b) => b[1] - a[1]);
+            if (sigs.length > 1) push("warn", `journals span ${sigs.length} parameter signatures: ${sigs.map(([s, c]) => `${c}\u00d7 ${s}`).join(", ")} \u2014 analysis panels already filter to current rules`);
+            if (degen) push("warn", `${degen} degenerate record${degen === 1 ? "" : "s"} (near-zero-risk artifacts) \u2014 excluded from analysis, kept in storage`);
+            for (const d in bundle.market || {}) {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { push("err", `market ledger: bad date key ${d}`); continue; }
+                const v = bundle.market[d];
+                if (typeof v !== "number" || Math.abs(v) > 15) push("warn", `market ledger ${d}: implausible SPY gap ${v}`);
+            }
+            const bf = Object.keys(bundle.bfdone || {}).length;
+            if (bf > 400) push("warn", `backfill ledger: ${bf} keys exceeds the 400 cap`);
+            let orphans = 0;
+            for (const p of bundle.paper || []) {
+                const recs = journals[p.sym];
+                if (!recs || !recs.some(r => r.d === p.d)) orphans++;
+            }
+            if (orphans) push("ok", `${orphans} paper trade${orphans === 1 ? "" : "s"} on days with no journal record (informational \u2014 sub-threshold or pruned days)`);
+            if (bundle.quotaBytes != null) {
+                const pct = bundle.quotaBytes / (5 * 1024 * 1024) * 100;
+                push(pct > 70 ? "warn" : "ok", `storage: ~${(bundle.quotaBytes / 1024).toFixed(0)} KB of the ~5 MB localStorage budget (${pct.toFixed(0)}%)`);
+            }
+            const quiet = [];
+            for (const sym in journals) { const recs = journals[sym]; if (Array.isArray(recs) && recs.length >= 12 && !recs.some(r => r && r.conf)) quiet.push(sym); }
+            if (quiet.length) push("ok", `rotation candidates: ${quiet.join(", ")} \u2014 ${quiet.length === 1 ? "has" : "have"} 12+ journaled sessions and zero confirmed setups; consider rotating out (manual \u2014 the watchlist is yours)`);
+            push("ok", `${total} journal records across ${Object.keys(journals).length} symbols \u00b7 ${noted} annotated`);
+            return F;
+        }
+        function sparklineSVG(path, w, hgt) {
+            // log-scale evidence-capital sparkline with the 20x/100x anytime thresholds marked
+            if (!path || path.length < 8) return "";
+            const W = w || 220, H = hgt || 34;
+            const lo = Math.min(0.5, ...path), hi = Math.max(25, ...path);
+            const ly = v => H - 3 - (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) * (H - 6);
+            const lx = i => 2 + i / (path.length - 1) * (W - 4);
+            const pts = path.map((v, i) => `${lx(i).toFixed(1)},${ly(Math.max(v, lo)).toFixed(1)}`).join(" ");
+            const th = (v, label) => v <= hi && v >= lo ? `<line x1="2" y1="${ly(v).toFixed(1)}" x2="${W - 2}" y2="${ly(v).toFixed(1)}" stroke="currentColor" stroke-dasharray="3,3" opacity="0.35"></line><text x="${W - 3}" y="${(ly(v) - 2).toFixed(1)}" text-anchor="end" font-size="8" fill="currentColor" opacity="0.6">${label}</text>` : "";
+            return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="vertical-align:middle">` +
+                th(1, "1x") + th(20, "20x") + th(100, "100x") +
+                `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.4"></polyline></svg>`;
+        }
+        function openSetupRead(elapsedMin, tagMedian) {
+            if (elapsedMin == null || tagMedian == null) return null;
+            if (elapsedMin <= tagMedian) return `open ${elapsedMin}m \u00b7 winners tag in median ${tagMedian}m`;
+            return `open ${elapsedMin}m \u2014 PAST the winners' median (${tagMedian}m): statistically nearer the censored pile than the tag pile`;
+        }
+        function liveCorrelationNote(states) {
+            const live = (states || []).filter(s => s && s.live);
+            const up = live.filter(s => s.dir > 0).length, dn = live.length - up;
+            const mx = Math.max(up, dn);
+            if (mx < 2) return null;
+            return ` \u00b7 ${mx} same-direction setups live \u2014 correlated exposure: the record counts same-day setups as ONE bet; size accordingly`;
+        }
+        function composeMorningLine(inp) {
+            const bits = [];
+            bits.push(`${inp.nCandidates} candidate${inp.nCandidates === 1 ? "" : "s"} on the tape`);
+            if (inp.best) bits.push(`best forming: ${inp.best.sym} (${inp.best.grade}, gap ${inp.best.gap > 0 ? "+" : ""}${inp.best.gap.toFixed(1)}%)`);
+            if (inp.spyGap != null) bits.push(`SPY ${inp.spyGap > 0 ? "+" : ""}${inp.spyGap.toFixed(2)}% ${Math.abs(inp.spyGap) >= 0.5 ? "(tilted \u2014 fades fight beta today)" : "(quiet)"}`);
+            if (inp.erCount) bits.push(`${inp.erCount} ER-flagged`);
+            if (inp.evCapital != null) bits.push(`evidence capital carries in at ${inp.evCapital.toFixed(1)}\u00d7`);
+            return "MORNING LINE: " + bits.join(" \u00b7 ") + ".";
+        }
 /*==CORE-END==*/
         function mkPool(customBase) {
             const now = Date.now();
@@ -2124,7 +2248,8 @@
             const spy = spyState();
             const spyTxt = spy ? ` · SPY ${spy.gapPct >= 0 ? "+" : ""}${spy.gapPct.toFixed(2)}%` : "";
             const tilt = spy && Math.abs(spy.gapPct) >= 0.5 ? " · market-tilted day — single-name fades fight beta" : "";
-            return ` Breadth: ${up}↑/${dn}↓ · med |gap| ${medAbs != null ? medAbs.toFixed(2) : "–"}%${spyTxt}${tilt}.`;
+            const corr = liveCorrelationNote([...MODEL.values()].filter(m => !m.error).map(m => ({ dir: m.dir, live: m.st.trig != null && m.st.tagged == null && m.st.stopped == null })));
+            return ` Breadth: ${up}↑/${dn}↓ · med |gap| ${medAbs != null ? medAbs.toFixed(2) : "–"}%${spyTxt}${tilt}${corr || ""}.`;
         }
         /* ---------- 30d deep-history backfill (7d pages, journal-fed) ---------- */
         let BACKFILLING = false, BF_RESUMES = 0, BF_TIMER = null, BF_PACING = 900;
@@ -2265,9 +2390,21 @@
                     html += ` <button class="secondary" onclick="replayPlay()">${REPLAY.timer ? "⏸" : "▶"}</button>
                         <input type="range" min="5" max="${rv.total - 1}" value="${REPLAY.idx}" oninput="replaySeek(this.value)" style="width:180px;vertical-align:middle">
                         <span class="kb">${bar.hm}</span> · ${rv.r.devOK ? (st.trig != null ? (st.tagged != null ? "TAGGED" : st.stopped != null ? "STOPPED" : `CONFIRMED @ ${st.entry.toFixed(2)}`) : (st.phase === "BEYOND" ? `beyond blue · run ${st.run}` : "watching")) : "below gap filter"}${st.cpBar != null && st.cpBar <= rv.end ? " · ⚑cp" : ""} <span class="dim">(prefix-only — the machine cannot see past ${bar.hm})</span>`;
+                    const noteRec = journalGet(S.sym).find(rc => rc.d === REPLAY.day);
+                    if (noteRec) html += `<br>note: <input id="rpnote" maxlength="140" value="${esc(noteRec.note || "")}" placeholder="annotate this day (context, never a data edit)" style="width:240px"> <button class="secondary" onclick="saveReplayNote()">save</button>${noteRec.note ? `` : ` <span class="dim">e.g. “earnings morning, skipped”</span>`}`;
                 }
             }
             return html + `</div>`;
+        }
+        const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        function saveReplayNote() {
+            if (!REPLAY) return;
+            const txt = $("rpnote") ? $("rpnote").value : "";
+            const { recs, found } = journalNote(journalGet(REPLAY.sym), REPLAY.day, txt);
+            if (!found) { toast("No journal record for that day yet"); return; }
+            journalPut(REPLAY.sym, recs);
+            toast(txt ? "Note saved to the record" : "Note removed");
+            scheduleDetail();
         }
         function replayView(S) {
             // prefix-only view for the chart during replay — the canvas may not see past the scrub point
@@ -2306,8 +2443,9 @@
             if (lv) html += `<b>Luck check:</b> ${lv.txt}<br>`;
             {
                 const dailyOk = byDateSums(allRecs.filter(r => r.conf && r.rr != null && Math.abs(r.rr) <= 20));
-                const ev = evidenceVerdict(eProcess(dailyOk.map(x => x.r), 5, null));
-                if (ev) html += `<b>Anytime evidence †:</b> ${ev.txt} <span class="dim">(testing-by-betting on daily pooled R, clipped ±5R; a fixed-look σ test is NOT peek-safe — this is)</span><br>`;
+                const ep = eProcess(dailyOk.map(x => x.r), 5, null);
+                const ev = evidenceVerdict(ep);
+                if (ev) html += `<b>Anytime evidence †:</b> ${ev.txt} <span class="dim">(testing-by-betting on daily pooled R, clipped ±5R; a fixed-look σ test is NOT peek-safe — this is)</span>` + (ep.path.length >= 8 ? `<br>${sparklineSVG(ep.path, 220, 34)} <span class="dim">capital by tape day (log scale)</span>` : ``) + `<br>`;
                 const kf = kellyFraction(allRecs.filter(r => r.conf).map(r => r.rr), 1);
                 if (kf != null) {
                     const dates = [...new Set(allRecs.filter(r => r.conf).map(r => r.d))];
@@ -2402,6 +2540,66 @@
             $("watch").dispatchEvent(new Event("change"));
             toast(`Added ${GAPPER_CANDIDATES.length} gappers — hit Scan`);
             GAPPER_CANDIDATES = [];
+        }
+        let BRIEF_DAY = null, MORNING_DAY = null;
+        function buildBriefInput() {
+            const rows = [];
+            let dateStr = null;
+            const todaysR = [];
+            for (const sym of ORDER) {
+                const S = MODEL.get(sym);
+                if (!S || S.error) { rows.push({ sym, gap: null, state: "error", out: null }); continue; }
+                dateStr = dateStr || S.d0;
+                const st = S.st;
+                let out = null, rr = null;
+                if (st.trig != null) {
+                    rr = outcomeR(S.bars, st, S.dir, S.iN);
+                    out = st.tagged != null ? "tag" : st.stopped != null ? "stop" : (/CLOSED/.test(phaseOf(nowET())) ? "eod" : "open");
+                    if (rr != null && (out === "tag" || out === "stop" || out === "eod")) todaysR.push(rr);
+                }
+                rows.push({ sym, gap: S.devOK || S.gapPct != null ? S.gapPct : null, state: stateOf(S), out, rr, grade: S.grade, late: st.late });
+            }
+            const dayR = todaysR.length ? todaysR.reduce((a, b) => a + b, 0) : null;
+            let evBefore = null, evAfter = null;
+            try {
+                const allRecs = [];
+                for (const sym of ORDER) allRecs.push(...filterCompatible(journalGet(sym), paramSig(opts())).keep);
+                const daily = byDateSums(allRecs.filter(r => r.conf && r.rr != null && Math.abs(r.rr) <= 20));
+                if (daily.length >= 5) {
+                    evAfter = eProcess(daily.map(x => x.r), 5, null).capital;
+                    const woToday = daily.filter(x => x.d !== dateStr);
+                    evBefore = eProcess(woToday.map(x => x.r), 5, null).capital;
+                }
+            } catch (e) {}
+            const paperToday = paperLedgerGet().filter(p => p.d === dateStr && p.pnlR != null);
+            return { dateStr: dateStr || "—", rows, dayR, evBefore, evAfter,
+                paperN: paperToday.length, paperR: paperToday.reduce((a, p) => a + p.pnlR, 0) };
+        }
+        function showBrief() {
+            $("briefbox").textContent = composeBrief(buildBriefInput());
+            $("briefwrap").open = true;
+        }
+        function copyBrief() {
+            const t = $("briefbox").textContent;
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast("Brief copied")).catch(() => toast("Copy failed — select manually"));
+            else toast("Clipboard unavailable — select manually");
+        }
+        function maybeAutoBrief() {
+            const d = etParts(Math.floor(Date.now() / 1000)).d;
+            if (BRIEF_DAY === d || !MODEL.size) return;
+            BRIEF_DAY = d;
+            showBrief();
+            setStatus("Market closed — the desk brief is ready above the fine print.");
+        }
+        function runDoctor() {
+            const journals = {};
+            for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("bl_journal_v1_")) journals[k.slice(14)] = journalGet(k.slice(14)); }
+            let quota = 0;
+            for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("bl_")) quota += (k.length + (localStorage.getItem(k) || "").length) * 2; }
+            const F = deskDoctor({ journals, market: marketLedgerGet(), er: erLedgerGet(), bfdone: bfDoneGet(), paper: paperLedgerGet(), quotaBytes: quota });
+            const errs = F.filter(f => f.level === "err").length, warns = F.filter(f => f.level === "warn").length;
+            const line = f => `${f.level === "err" ? "✖" : f.level === "warn" ? "⚠" : "·"} ${esc(f.txt)}`;
+            setStatus(`Desk doctor — ${errs ? `${errs} error${errs === 1 ? "" : "s"}, ` : ""}${warns} warning${warns === 1 ? "" : "s"}:<br>` + F.map(line).join("<br>"), errs > 0);
         }
         function exportDesk() {
             const journals = {};
@@ -2612,7 +2810,28 @@
             $("genstamp").textContent = new Date().toISOString() + " · load " + ms + " ms";
             SCANNING = false;
             $("scanbtn").disabled = false;
-            toast(`Scan complete · ${ok.length}/${syms.length} loaded`); }
+            toast(`Scan complete · ${ok.length}/${syms.length} loaded`);
+            (function maybeMorningLine(){
+                const p = phaseOf(nowET());
+                if (!/PRE/.test(p)) return;
+                const d = etParts(Math.floor(Date.now() / 1000)).d;
+                if (MORNING_DAY === d) return;
+                MORNING_DAY = d;
+                const cands = [...MODEL.values()].filter(m => !m.error && m.devOK);
+                const gradeRank = { A: 3, B: 2, C: 1 };
+                const best = cands.filter(c => gradeRank[c.grade]).sort((a, b) => (gradeRank[b.grade] || 0) - (gradeRank[a.grade] || 0) || Math.abs(b.gapPct) - Math.abs(a.gapPct))[0];
+                let evCap = null;
+                try {
+                    const allRecs = [];
+                    for (const sym2 of ORDER) allRecs.push(...filterCompatible(journalGet(sym2), paramSig(opts())).keep);
+                    const daily = byDateSums(allRecs.filter(r => r.conf && r.rr != null && Math.abs(r.rr) <= 20));
+                    if (daily.length >= 5) evCap = eProcess(daily.map(x => x.r), 5, null).capital;
+                } catch (e) {}
+                const spy = spyState();
+                setStatus(composeMorningLine({ nCandidates: cands.length,
+                    best: best ? { sym: best.sym, grade: best.grade, gap: best.gapPct } : null,
+                    spyGap: spy ? spy.gapPct : null, erCount: ER_SET.size, evCapital: evCap }) + breadthLine());
+            })(); }
 
         function setStatus(html, isErr) { const el = $("status");
             el.innerHTML = html;
@@ -2623,7 +2842,7 @@
             w.textContent = "FEED: " + txt; }
 
         function startRepoll() { const p = nowET(),
-                ph = phaseOf(p); if (/CLOSED/.test(ph)) { feedState("down", "PAUSED — MARKET CLOSED"); return; }
+                ph = phaseOf(p); if (/CLOSED/.test(ph)) { feedState("down", "PAUSED — MARKET CLOSED"); maybeAutoBrief(); return; }
             feedState("live", "POLL 60s");
             feedState("live", "POLL @:04");
             schedulePoll(); }
@@ -2673,7 +2892,7 @@
         async function repoll() { if (REPOLLING) return;
             REPOLLING = true; try { const p = nowET(); if (/CLOSED/.test(phaseOf(p))) { clearTimeout(PTIMER);
                     PTIMER = null;
-                    feedState("down", "PAUSED — MARKET CLOSED"); return; } const nowSec = Math.floor(Date.now() / 1000);
+                    feedState("down", "PAUSED — MARKET CLOSED"); maybeAutoBrief(); return; } const nowSec = Math.floor(Date.now() / 1000);
                 for (const sym of ORDER) { const x = META.get(sym); if (!x) continue;
                     try { await refreshSymbolDaily(sym, nowSec); } catch (e) { x.status = "repoll failed: " + e.message; } }
                 renderProv(); } finally { REPOLLING = false; } }
@@ -2878,8 +3097,16 @@
                     if (!tp || tp.length < 6) return ``;
                     const an = nearestAnalogs(tp, journalGet(S.sym).filter(r => r.d !== S.d0), 3);
                     if (!an || an.length < 3) return ``;
-                    const cell = a => `${a.d.slice(5)} ${a.conf ? (a.out === "tag" ? `tag ${a.rr>0?"+":""}${a.rr}R` : a.out === "stop" ? `stop ${a.rr}R` : `eod ${a.rr>0?"+":""}${a.rr}R`) : "no setup"} <span class="dim">d=${a.dist.toFixed(1)}</span>`;
+                    const cell = a => `${a.d.slice(5)} ${a.conf ? (a.out === "tag" ? `tag ${a.rr>0?"+":""}${a.rr}R` : a.out === "stop" ? `stop ${a.rr}R` : `eod ${a.rr>0?"+":""}${a.rr}R`) : "no setup"} <span class="dim">d=${a.dist.toFixed(1)}</span>${a.note ? ` <span class="dim">“${esc(a.note.length > 42 ? a.note.slice(0, 40) + "…" : a.note)}”</span>` : ``}`;
                     return `<br>analog days: ${an.map(cell).join(" · ")} <span class="dim">(shape retrieval, not prediction)</span>`;
+                })() +
+                (function(){
+                    const st2 = S.st;
+                    if (st2.trig == null || st2.tagged != null || st2.stopped != null) return ``;
+                    const tagDurs = fc.keep.filter(r => r.conf && r.out === "tag" && r.dur != null).map(r => r.dur);
+                    if (tagDurs.length < 5) return ``;
+                    const read = openSetupRead(S.iN - st2.trig, median(tagDurs.sort((a, b) => a - b)));
+                    return read ? `<br><span${/PAST/.test(read) ? ` class="st-fake"` : ``}>${read}</span> <span class="dim">(KM read — descriptive, not an exit signal)</span>` : ``;
                 })() +
                 replayBlock(S) + (S.idio ? `<br>β ${S.beta.toFixed(2)} vs SPY (n=${S.betaN})${S.betaTS != null ? ` · robust ${S.betaTS.toFixed(2)}${Math.abs(S.betaTS - S.beta) > 0.3 ? ` <span class="st-fake">(diverge — outlier prints drive OLS; trust robust)</span>` : ``}` : ``} · gap = ${S.idio.market>=0?"+":""}${S.idio.market.toFixed(2)}% market ${S.idio.idio>=0?"+":""}${S.idio.idio.toFixed(2)}% idio` +
                     (S.idio.marketDriven ? ` · <span class="st-fake">mostly market-driven † — fade fights beta</span>` : ` · <span class="dim">mostly idiosyncratic</span>`) : ``) +
