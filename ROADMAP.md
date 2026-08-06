@@ -1,6 +1,6 @@
 # Roadmap — Blue Line / Orange Line Equity Desk
 
-Prioritized backlog for the desk cut (`equity.html`, currently **rev Q · v16**).
+Prioritized backlog for the desk cut (`equity.html`, currently **rev R · v16.1**).
 
 Doctrine: **meets reality on your click** — discovery/autoscan surfaces candidates; nothing mutates the trade book without an explicit click. Fail loudly when upstream data is missing or wrong.
 
@@ -30,9 +30,20 @@ OS notifications for confirmed / tagged / stopped when tab is backgrounded; Aler
 - Evidence sparkline (log capital path + 1×/20×/100× thresholds)
 - Doctor rotation candidates (12+ sessions, zero confirms — suggestion only)
 
+### The reading · composed Edge verdict ✅ (rev R)
+- `deskReading()` synthesizes panel verdicts into one conservative headline at the head of the Edge report
+- Adds no evidence of its own; defaults to “not established”; lists locked gates and the sample each still needs
+- Projections there are extrapolations of the current trajectory, not forecasts
+- Parameter-fragility caution when the sign flips across neighbouring rule sets
+
+### Day annotations ✅ (rev R)
+- Short human notes on journaled days (from replay)
+- Notes travel with the record into analogs, backups, and merges
+- Context only — never a data edit; no note can change a number
+
 ## Deliberately not doing yet
 
 - Auto-adding gappers to the watchlist
 - Letting sequential evidence / anytime capital change live trade rules (observation only)
 - Invented OHLC when a relay fails
-- Treating KM ticket copy or morning line as signals rather than posture narration
+- Treating KM ticket copy, morning line, or the reading as signals rather than posture narration

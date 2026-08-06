@@ -741,7 +741,7 @@
         <h1><span class="b">BLUE LINE</span><span class="slash">⁄</span><span class="o">ORANGE LINE</span></h1>
         <div class="foliorow">
             <span id="folio-date">—</span>
-            <span>Vol. I · No. 5 · Desk Cut · Equities · rev Q (desk sense)</span>
+            <span>Vol. I · No. 5 · Desk Cut · Equities · rev R (the reading)</span>
             <span><span id="wire" class="down">FEED: OFF</span> · <span id="folio-clock">— ET</span></span>
         </div>
         <hr class="rule-orange">
@@ -815,7 +815,7 @@
 
     <footer>
         <div class="fine">
-            Data: Yahoo Finance chart API via 7 public CORS proxies (pruned to live services) plus your own relay with circuit-breaker recovery and latency-weighted selection. Earnings autoscan: Nasdaq + Yahoo calendar + Yahoo v7 quote. VWAP & signal logic run over pre-market + regular hours; after-hours bars display but never trigger. History: initial 5-day load, then an automatic, resumable 30-day deep backfill in 7-day pages — each completed window is remembered locally, so interrupted runs pick up exactly where they stopped; when the free-proxy pool's token budget is drained the backfill pauses with auto-resume (up to 5×, backing off to 8 min) instead of aborting, yields to live repolls, and paces itself adaptively (faster off-hours or through MY PROXY) (Yahoo's per-request cap on 1-minute data), evaluated once and stored in a local setup journal (this browser only, never uploaded) that keeps growing with use — expectancy, win rate, median R, winners' MAE and losers' MFE all read from the journal and stay descriptive of it. β is OLS on aligned 1-minute session returns vs SPY over the loaded window; The morning line (first pre-market scan of the day) and the evening brief bookend each session; the evidence sparkline draws the capital path by tape day on a log scale with the 20\u00d7/100\u00d7 thresholds. Open confirmed setups carry a KM read against the winners' median time-to-tag \u2014 descriptive, not an exit signal \u2014 and when two or more same-direction setups are live the breadth line names the correlated exposure. Annotations attach a short human note to a journaled day (from replay); notes travel with the record — into analogs, backups, and merges — and are context only, never data edits: no note can change a number. The Brief composes a deterministic end-of-session narration (also automatic at the 16:00 cap) for the session journal. The Doctor is a read-only audit of the desk memory — malformed or duplicate records, parameter-signature spread, implausible ledger values, storage pressure — and changes nothing. Gappers queries Yahoo's predefined day-gainers/day-losers screeners through the same pool with full error trails; candidates must clear your gap floor plus sanity filters (price >= $5, volume >= 500k †) and join the watchlist only on your explicit click — and the endpoint is unverifiable from the build sandbox, so like the ER autoscan it meets reality on your first click and fails loudly if gated. During replay the chart, like the narration, is computed strictly from the prefix — nothing on screen knows the future. When the tab is hidden and Alerts is on, confirmed/tagged/stopped states also raise a desktop notification (permission asked once). Anytime evidence † is a test-martingale (testing-by-betting): capital compounds one bet per tape day on clipped pooled R under a mixture of bet fractions; by Ville's inequality the 20×/100× thresholds are 95%/99% evidence valid under continuous daily monitoring — unlike the σ luck check, which is exact only at a single pre-planned look (both are shown deliberately). Implied Kelly † is a scale illustration with a leave-one-day-out stability range, never sizing advice. Time-to-resolution is Kaplan–Meier with EOD treated as right-censoring. Robust β is the Theil–Sen median-of-slopes on 15-minute bucket returns — divergence from OLS flags outlier-driven fits. Rule sensitivity † re-evaluates only the days currently in memory under 18 neighboring rule-sets (K 2–4 × gap 0.75–1.5 × buffer 0.25–0.5σ) and reports the dispersion — a fragility probe that deliberately refuses to rank cells. Triggers require an established VWAP (>10 elapsed bars), a target on the reversion side of entry, and a stop distance above a 0.02% floor (†, correctness constants — degenerate pre-market arm-ups under earlier revisions are excluded from all analysis with a stated count). Polling is wall-clock aligned (:04 past each minute) so just-closed bars arrive seconds old, with one relay-gated follow-up for symbols mid-decision; journal records carry a desk-parameter signature and every analysis panel excludes records evaluated under different rules (stated when it happens) — analog shapes are deliberately exempt, being rule-independent; Backup/Restore moves the entire desk state (journals, ledgers, paper record, backfill progress, settings) as one JSON file with non-destructive date-merge. The Edge report header names the hypothesized edge source and runs three honesty gates: a luck check (pooled expectancy against its date-clustered standard error — same-day setups are one bet, not many), a mechanism check (the named source predicts idiosyncratic-gap setups outperform market-driven ones; the panel says plainly when the data contradicts it), and loss-clustering diagnostics (worst cumulative-R run and longest losing streak — bad days arrive together). Friction R † is your own all-in cost estimate per round trip, subtracted transparently as ‘net’; the journal never invents costs. Changepoint timing is the exact one-sided CUSUM likelihood-ratio maximization (the FOCuS statistic, threshold e^-10 †) on standardized reversion-direction deviations; analog days are z-normalized shape retrieval over 15-minute session paths (matrix-profile discipline — retrieval, not prediction); outcome bands are split-conformal empirical quantiles with the finite-sample (n+1) rank adjustment, assuming exchangeable setups †; the meta-label logit follows the AFML pattern (journal outcomes are triple-barrier labels) and is only reported with purged leave-one-date-out CV against base rate. The Edge report pools the journal across the watchlist and splits by direction, gap size, phase, late-cut, market-vs-idio (historical days classified with each symbol's CURRENT β against the stored SPY gap ledger — an approximation, flagged †) and earnings days (known only from the day the ER autoscan ran); the market/idio gap split and the 60% market-driven threshold (†) are context, not gates. Paper trades are hypothetical bookkeeping against real prints: fills idealized at bar closes, no slippage or fees, session-only (never stored). A screening instrument, not investment advice. Engine: <span id="engstat">—</span>. Generated <span id="genstamp">—</span>.
+            Data: Yahoo Finance chart API via 7 public CORS proxies (pruned to live services) plus your own relay with circuit-breaker recovery and latency-weighted selection. Earnings autoscan: Nasdaq + Yahoo calendar + Yahoo v7 quote. VWAP & signal logic run over pre-market + regular hours; after-hours bars display but never trigger. History: initial 5-day load, then an automatic, resumable 30-day deep backfill in 7-day pages — each completed window is remembered locally, so interrupted runs pick up exactly where they stopped; when the free-proxy pool's token budget is drained the backfill pauses with auto-resume (up to 5×, backing off to 8 min) instead of aborting, yields to live repolls, and paces itself adaptively (faster off-hours or through MY PROXY) (Yahoo's per-request cap on 1-minute data), evaluated once and stored in a local setup journal (this browser only, never uploaded) that keeps growing with use — expectancy, win rate, median R, winners' MAE and losers' MFE all read from the journal and stay descriptive of it. β is OLS on aligned 1-minute session returns vs SPY over the loaded window; The morning line (first pre-market scan of the day) and the evening brief bookend each session; the evidence sparkline draws the capital path by tape day on a log scale with the 20×/100× thresholds. Open confirmed setups carry a KM read against the winners' median time-to-tag — descriptive, not an exit signal — and when two or more same-direction setups are live the breadth line names the correlated exposure. The reading at the head of the Edge report composes the panels below into one ranked verdict — it adds no evidence of its own, defaults to “not established”, and lists what is still locked with the sample each gate needs (projections there are extrapolations of the current trajectory, not forecasts). Annotations attach a short human note to a journaled day (from replay); notes travel with the record — into analogs, backups, and merges — and are context only, never data edits: no note can change a number. The Brief composes a deterministic end-of-session narration (also automatic at the 16:00 cap) for the session journal. The Doctor is a read-only audit of the desk memory — malformed or duplicate records, parameter-signature spread, implausible ledger values, storage pressure — and changes nothing. Gappers queries Yahoo's predefined day-gainers/day-losers screeners through the same pool with full error trails; candidates must clear your gap floor plus sanity filters (price >= $5, volume >= 500k †) and join the watchlist only on your explicit click — and the endpoint is unverifiable from the build sandbox, so like the ER autoscan it meets reality on your first click and fails loudly if gated. During replay the chart, like the narration, is computed strictly from the prefix — nothing on screen knows the future. When the tab is hidden and Alerts is on, confirmed/tagged/stopped states also raise a desktop notification (permission asked once). Anytime evidence † is a test-martingale (testing-by-betting): capital compounds one bet per tape day on clipped pooled R under a mixture of bet fractions; by Ville's inequality the 20×/100× thresholds are 95%/99% evidence valid under continuous daily monitoring — unlike the σ luck check, which is exact only at a single pre-planned look (both are shown deliberately). Implied Kelly † is a scale illustration with a leave-one-day-out stability range, never sizing advice. Time-to-resolution is Kaplan–Meier with EOD treated as right-censoring. Robust β is the Theil–Sen median-of-slopes on 15-minute bucket returns — divergence from OLS flags outlier-driven fits. Rule sensitivity † re-evaluates only the days currently in memory under 18 neighboring rule-sets (K 2–4 × gap 0.75–1.5 × buffer 0.25–0.5σ) and reports the dispersion — a fragility probe that deliberately refuses to rank cells. Triggers require an established VWAP (>10 elapsed bars), a target on the reversion side of entry, and a stop distance above a 0.02% floor (†, correctness constants — degenerate pre-market arm-ups under earlier revisions are excluded from all analysis with a stated count). Polling is wall-clock aligned (:04 past each minute) so just-closed bars arrive seconds old, with one relay-gated follow-up for symbols mid-decision; journal records carry a desk-parameter signature and every analysis panel excludes records evaluated under different rules (stated when it happens) — analog shapes are deliberately exempt, being rule-independent; Backup/Restore moves the entire desk state (journals, ledgers, paper record, backfill progress, settings) as one JSON file with non-destructive date-merge. The Edge report header names the hypothesized edge source and runs three honesty gates: a luck check (pooled expectancy against its date-clustered standard error — same-day setups are one bet, not many), a mechanism check (the named source predicts idiosyncratic-gap setups outperform market-driven ones; the panel says plainly when the data contradicts it), and loss-clustering diagnostics (worst cumulative-R run and longest losing streak — bad days arrive together). Friction R † is your own all-in cost estimate per round trip, subtracted transparently as ‘net’; the journal never invents costs. Changepoint timing is the exact one-sided CUSUM likelihood-ratio maximization (the FOCuS statistic, threshold e^-10 †) on standardized reversion-direction deviations; analog days are z-normalized shape retrieval over 15-minute session paths (matrix-profile discipline — retrieval, not prediction); outcome bands are split-conformal empirical quantiles with the finite-sample (n+1) rank adjustment, assuming exchangeable setups †; the meta-label logit follows the AFML pattern (journal outcomes are triple-barrier labels) and is only reported with purged leave-one-date-out CV against base rate. The Edge report pools the journal across the watchlist and splits by direction, gap size, phase, late-cut, market-vs-idio (historical days classified with each symbol's CURRENT β against the stored SPY gap ledger — an approximation, flagged †) and earnings days (known only from the day the ER autoscan ran); the market/idio gap split and the 60% market-driven threshold (†) are context, not gates. Paper trades are hypothetical bookkeeping against real prints: fills idealized at bar closes, no slippage or fees, session-only (never stored). A screening instrument, not investment advice. Engine: <span id="engstat">—</span>. Generated <span id="genstamp">—</span>.
         </div>
         <details>
             <summary>Proxy health — <span id="proxycount">0</span> relays</summary>
@@ -1410,7 +1410,13 @@
         function journalMerge(existing, incoming, cap) {
             const byDate = new Map();
             for (const r of existing || []) if (r && r.d) byDate.set(r.d, r);
-            for (const r of incoming || []) if (r && r.d) byDate.set(r.d, r);
+            for (const r of incoming || []) if (r && r.d) {
+                const prev = byDate.get(r.d);
+                // later argument wins the record, but a human note survives EITHER direction:
+                // annotations are context attached to the day, not to one evaluation of it
+                if (prev && prev.note && !r.note) byDate.set(r.d, { ...r, note: prev.note });
+                else byDate.set(r.d, r);
+            }
             const out = [...byDate.values()].sort((a, b) => a.d < b.d ? -1 : 1);
             const lim = cap || 120;
             return out.length > lim ? out.slice(out.length - lim) : out;
@@ -2067,6 +2073,56 @@
             if (inp.evCapital != null) bits.push(`evidence capital carries in at ${inp.evCapital.toFixed(1)}\u00d7`);
             return "MORNING LINE: " + bits.join(" \u00b7 ") + ".";
         }
+        function deskReading(inp) {
+            // Deterministic synthesis of the panel's separate verdicts into ONE conservative reading.
+            // Default is "not established": a claim graduates only through a peek-safe or robustness gate.
+            // Nothing here is new evidence — it ranks what the other panels already computed, and says
+            // plainly what is still locked, so no single flattering line can be read in isolation.
+            const est = [], caution = [], locked = [];
+            const ev = inp.evidence, cs = inp.cluster;
+            const z = cs && cs.se > 0 ? cs.mean / cs.se : null;
+
+            if (ev && ev.n >= 5) {
+                if (ev.capital >= 100) est.push(`positive edge at 99% anytime-valid evidence (capital ${ev.capital.toFixed(1)}\u00d7 over ${ev.n} tape days) \u2014 the only claim here that survives daily peeking`);
+                else if (ev.capital >= 20) est.push(`positive edge at 95% anytime-valid evidence (capital ${ev.capital.toFixed(1)}\u00d7 over ${ev.n} tape days) \u2014 the only claim here that survives daily peeking`);
+                else {
+                    const g = Math.log(Math.max(ev.capital, 1e-6)) / ev.n;
+                    if (g > 0) {
+                        const need = Math.max(1, Math.ceil(Math.log(20) / g) - ev.n);
+                        locked.push({ what: "anytime-valid evidence of edge (20\u00d7)", need: `~${need} more tape days IF the current trajectory holds \u2014 an extrapolation, not a forecast` });
+                    } else locked.push({ what: "anytime-valid evidence of edge (20\u00d7)", need: `not on a path to it \u2014 capital is flat or falling over ${ev.n} tape days` });
+                }
+            } else locked.push({ what: "anytime-valid evidence", need: `${5 - ((ev && ev.n) || 0)} more tape days with a resolved setup` });
+
+            if (z != null) {
+                if (z >= 2) est.push(`expectancy ${cs.mean > 0 ? "+" : ""}${cs.mean.toFixed(2)}R stands ${z.toFixed(1)}\u03c3 clear of zero on date-clustered error (${cs.groups} days) \u2014 fixed-look only, so read it beside the evidence capital`);
+                else if (cs.mean > 0) {
+                    const need = Math.max(1, Math.ceil(cs.groups * Math.pow(2 / Math.max(z, 0.05), 2)) - cs.groups);
+                    locked.push({ what: "2\u03c3 separation from zero", need: `~${need} more tape days at the CURRENT effect size (shrinks fast if the edge is larger than it looks)` });
+                }
+            }
+
+            if (inp.mechanism) {
+                if (inp.mechanism.code === "supported") est.push(`the named mechanism holds: idiosyncratic-gap setups outperform market-driven ones, as the edge story predicts`);
+                else if (inp.mechanism.code === "contradicted") caution.push(`the named mechanism is CONTRADICTED \u2014 market-driven setups are outperforming idiosyncratic ones, so the edge story as written is unproven`);
+                else if (inp.mechanism.code === "insufficient") locked.push({ what: "mechanism check", need: `${Math.max(1, 8 - Math.min(inp.idioN || 0, inp.mktN || 0))} more setups on the thinner side of the idio/market split` });
+            }
+            if (inp.sweep) {
+                if (inp.sweep.code === "robust") est.push(`the result is not an artifact of the exact rule choice \u2014 sign holds across neighbouring parameter sets`);
+                else if (inp.sweep.code === "fragile") caution.push(`parameter-fragile: the sign flips across neighbouring rule sets, so the current numbers lean on this exact configuration`);
+            }
+            if (inp.drawdown && inp.drawdown.ddR > 0 && inp.drawdown.streakDays >= 3) caution.push(`losses cluster: worst run \u2212${inp.drawdown.ddR.toFixed(1)}R and ${inp.drawdown.streakDays} consecutive losing sessions on record \u2014 size for the run, not the average`);
+
+            if ((inp.metaRows || 0) < 60) locked.push({ what: "meta-label filter (does any feature predict the winners?)", need: `${60 - (inp.metaRows || 0)} more confirmed setups` });
+            if ((inp.kmN || 0) < 8) locked.push({ what: "time-to-resolution curve", need: `${8 - (inp.kmN || 0)} more resolved setups` });
+            if (!(inp.conformalCells > 0)) locked.push({ what: "outcome bands on edge cells", need: `no gap/direction/phase cell has 10 setups yet` });
+
+            let headline;
+            if (!est.length && !caution.length) headline = `Nothing in this journal is established yet \u2014 the instrument is still accumulating. That is the honest read, not a fault.`;
+            else if (!est.length) headline = `Nothing is established yet, and there ${caution.length === 1 ? "is a caution" : "are cautions"} on record below.`;
+            else headline = `${est.length} claim${est.length === 1 ? "" : "s"} the journal now supports${caution.length ? `, ${caution.length} caution${caution.length === 1 ? "" : "s"} against ${caution.length === 1 ? "it" : "them"}` : ""}.`;
+            return { headline, established: est, cautions: caution, locked };
+        }
 /*==CORE-END==*/
         function mkPool(customBase) {
             const now = Date.now();
@@ -2440,10 +2496,13 @@
             const lv = luckVerdict(cs);
             const dd = maxDrawdownR(byDateSums(allRecs));
             let html = (sigExcluded ? `<span class="dim">${sigExcluded} journal records evaluated under different desk parameters are excluded from this report — the numbers below reflect the CURRENT rules only.</span><br>` : ``) + `<b>Named source †:</b> fading opening-gap overreaction — hypothesized as (1) behavioral overreaction to idiosyncratic news, (2) liquidity provision into forced/emotional opening flow, (3) compensation for bearing continuation risk. If the journal cannot separate this from luck as n grows, this panel will say so.<br>`;
+            html += `__READING__`;
+            let MV = null, SV = null, KMN = 0, EPC = null;
             if (lv) html += `<b>Luck check:</b> ${lv.txt}<br>`;
             {
                 const dailyOk = byDateSums(allRecs.filter(r => r.conf && r.rr != null && Math.abs(r.rr) <= 20));
                 const ep = eProcess(dailyOk.map(x => x.r), 5, null);
+                EPC = { capital: ep.capital, n: ep.n };
                 const ev = evidenceVerdict(ep);
                 if (ev) html += `<b>Anytime evidence †:</b> ${ev.txt} <span class="dim">(testing-by-betting on daily pooled R, clipped ±5R; a fixed-look σ test is NOT peek-safe — this is)</span>` + (ep.path.length >= 8 ? `<br>${sparklineSVG(ep.path, 220, 34)} <span class="dim">capital by tape day (log scale)</span>` : ``) + `<br>`;
                 const kf = kellyFraction(allRecs.filter(r => r.conf).map(r => r.rr), 1);
@@ -2457,6 +2516,7 @@
                     html += `<b>Implied Kelly †:</b> full-Kelly f*≈${(kf * 100).toFixed(0)}% of a per-trade risk budget (half-Kelly ${(kf * 50).toFixed(0)}%) · leave-one-day-out range ${(kLo * 100).toFixed(0)}–${(kHi * 100).toFixed(0)}% <span class="dim">— a scale illustration from a short book, not sizing advice</span><br>`;
                 }
                 const withDur = allRecs.filter(r => r.conf && r.dur != null && Math.abs(r.rr ?? 0) <= 20);
+                KMN = withDur.length;
                 if (withDur.length >= 8) {
                     const km = kmCurve(withDur.map(r => r.dur), withDur.map(r => r.out !== "eod" ? 1 : 0));
                     const tagDur = withDur.filter(r => r.out === "tag").map(r => r.dur).sort((a, b) => a - b);
@@ -2475,7 +2535,7 @@
             for (const k in R.byPhase) html += row("trigger " + k, R.byPhase[k]);
             for (const k in R.byLate) html += row(k, R.byLate[k]);
             if (R.byRegime) { for (const k in R.byRegime) if (k !== "unknown") html += row("day: " + k, R.byRegime[k]); html += `<tr><td class="dim">regime unknown</td><td class="dim">${R.byRegime.unknown} (no SPY gap for that date)</td></tr>`; }
-            if (R.byMd) { const mv = mechanismVerdict(R.byMd["idiosyncratic"], R.byMd["market-driven"]);
+            if (R.byMd) { const mv = mechanismVerdict(R.byMd["idiosyncratic"], R.byMd["market-driven"]); MV = mv;
                 html += `<tr><td colspan="2"${mv.code === "contradicted" ? ' class="errtxt"' : (mv.code === "supported" ? '' : ' class="dim"')}>${mv.txt}</td></tr>`;
                 for (const k in R.byMd) if (k !== "unknown") html += row(k + " †", R.byMd[k]); html += `<tr><td class="dim">market/idio unknown</td><td class="dim">${R.byMd.unknown} (no SPY gap or β for that date)</td></tr>`; }
             if (R.byEr) { for (const k in R.byEr) if (k !== "unknown") html += row(k, R.byEr[k]); html += `<tr><td class="dim">ER unknown</td><td class="dim">${R.byEr.unknown} (ER ledger accrues from live use)</td></tr>`; }
@@ -2484,13 +2544,33 @@
                 const barsBySym = {};
                 for (const sym of ORDER) { const m = MODEL.get(sym); if (m && !m.error && m.bars) barsBySym[sym] = m.bars; }
                 if (Object.keys(barsBySym).length) {
-                    const sv = sweepVerdict(sweepGrid(barsBySym, opts(), { K: [2, 3, 4], gapMin: [0.75, 1, 1.5], stopBufSigma: [0.25, 0.5] }), opts());
+                    const sv = sweepVerdict(sweepGrid(barsBySym, opts(), { K: [2, 3, 4], gapMin: [0.75, 1, 1.5], stopBufSigma: [0.25, 0.5] }), opts()); SV = sv;
                     html += `<div class="fine" style="margin-top:8px"${sv.code === "fragile" ? '' : ' '}><b>Rule sensitivity †:</b> ${sv.txt}</div>`;
                 }
             }
             const pv = paperVsMechanical(paperLedgerGet(), symRecs);
             if (pv) html += `<div class="fine" style="margin-top:8px"><b>You vs the machine:</b> ${pv.n} matched paper trades avg ${pv.paperAvg>0?"+":""}${pv.paperAvg.toFixed(2)}R vs mechanical ${pv.mechAvg>0?"+":""}${pv.mechAvg.toFixed(2)}R on the same setups — discretion ${pv.delta>0?"+":""}${pv.delta.toFixed(2)}R <span class="dim">(idealized fills both sides; small n)</span></div>`;
             html += metaLabelSection(symRecs, betas);
+            {
+                const metaRows = [].concat(...Object.values(symRecs)).filter(r => r.conf && r.out).length;
+                let conformalCells = 0;
+                for (const grp of [R.byDir, R.byGap, R.byPhase, R.byMd, R.byRegime]) {
+                    for (const k in grp || {}) { const a = grp[k]; if (a && a.rrList && a.rrList.length >= 10) conformalCells++; }
+                }
+                const rd = deskReading({ evidence: EPC, cluster: cs, mechanism: MV, sweep: SV, drawdown: dd,
+                    idioN: R.byMd && R.byMd["idiosyncratic"] ? R.byMd["idiosyncratic"].n : 0,
+                    mktN: R.byMd && R.byMd["market-driven"] ? R.byMd["market-driven"].n : 0,
+                    metaRows, kmN: KMN, conformalCells });
+                READING_HEADLINE = rd.headline;
+                const li = (arr, mark) => arr.map(x => `<div>${mark} ${x}</div>`).join("");
+                const block = `<div style="margin:2px 0 8px;padding:6px 8px;border-left:3px solid currentColor">` +
+                    `<b>The reading:</b> ${rd.headline}` +
+                    (rd.established.length ? `<div style="margin-top:4px"><b>Supported</b></div>` + li(rd.established, "\u2713") : ``) +
+                    (rd.cautions.length ? `<div style="margin-top:4px" class="errtxt"><b>Against</b></div><div class="errtxt">` + li(rd.cautions, "\u2715") + `</div>` : ``) +
+                    (rd.locked.length ? `<div style="margin-top:4px" class="dim"><b>Still locked</b></div>` + rd.locked.map(l => `<div class="dim">\u00b7 ${l.what} \u2014 ${l.need}</div>`).join("") : ``) +
+                    `<div class="dim" style="margin-top:4px">Composed from the panels below; it adds no evidence of its own and defaults to \u201cnot established\u201d.</div></div>`;
+                html = html.replace("__READING__", block);
+            }
             el.innerHTML = html;
         }
         function metaFeatures(r, sym, betas, spyGaps) {
@@ -2541,7 +2621,7 @@
             toast(`Added ${GAPPER_CANDIDATES.length} gappers — hit Scan`);
             GAPPER_CANDIDATES = [];
         }
-        let BRIEF_DAY = null, MORNING_DAY = null;
+        let BRIEF_DAY = null, MORNING_DAY = null, READING_HEADLINE = null;
         function buildBriefInput() {
             const rows = [];
             let dateStr = null;
@@ -2572,7 +2652,7 @@
                 }
             } catch (e) {}
             const paperToday = paperLedgerGet().filter(p => p.d === dateStr && p.pnlR != null);
-            return { dateStr: dateStr || "—", rows, dayR, evBefore, evAfter,
+            return { dateStr: dateStr || "—", rows, dayR, evBefore, evAfter, luckTxt: READING_HEADLINE,
                 paperN: paperToday.length, paperR: paperToday.reduce((a, p) => a + p.pnlR, 0) };
         }
         function showBrief() {
@@ -2890,7 +2970,9 @@
             scheduleRow(sym, structural);
         }
         async function repoll() { if (REPOLLING) return;
-            REPOLLING = true; try { const p = nowET(); if (/CLOSED/.test(phaseOf(p))) { clearTimeout(PTIMER);
+            REPOLLING = true; try { const p = nowET();
+                if (p.mins >= RTH_CLOSE && p.wd !== "Sat" && p.wd !== "Sun") maybeAutoBrief(); // the SESSION cap, not the 20:00 feed wall
+                if (/CLOSED/.test(phaseOf(p))) { clearTimeout(PTIMER);
                     PTIMER = null;
                     feedState("down", "PAUSED — MARKET CLOSED"); maybeAutoBrief(); return; } const nowSec = Math.floor(Date.now() / 1000);
                 for (const sym of ORDER) { const x = META.get(sym); if (!x) continue;
