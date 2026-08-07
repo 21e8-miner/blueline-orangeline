@@ -1,6 +1,6 @@
 # Roadmap — Blue Line / Orange Line Equity Desk
 
-Prioritized backlog for the desk cut (`equity.html`, currently **rev R · v16.1**).
+Prioritized backlog for the desk cut (site root `index.html`, currently **rev R · v16.1**). Scanner lives at `scanner.html`.
 
 Doctrine: **meets reality on your click** — discovery/autoscan surfaces candidates; nothing mutates the trade book without an explicit click. Fail loudly when upstream data is missing or wrong.
 
@@ -48,9 +48,16 @@ OS notifications for confirmed / tagged / stopped when tab is backgrounded; Aler
 - Invented OHLC when a relay fails
 - Treating KM ticket copy, morning line, or the reading as signals rather than posture narration
 
+## Site consolidation (2026-08-07)
+
+- **Canonical desk URL:** `/` (`index.html`) — no more dual front door
+- **Scanner:** `/scanner.html` with shared Desk · Scanner nav
+- **Legacy `/equity.html`:** client redirect to `/`
+- **Version freezes:** `archive/` (not linked from the product chrome)
+
 ## Issue hygiene
 
-- **#1 Gapper discovery** and **#2 Desk notifications** closed 2026-08-07 as shipped (see above). Do not reopen unless regression.
+- **#1 Gapper discovery** and **#2 Desk notifications** track shipped work on the desk; verify on the root desk URL before re-closing.
 
 ## Next optional (post rev R · v16.1)
 
