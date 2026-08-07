@@ -1,6 +1,6 @@
 # Roadmap — Blue Line / Orange Line Equity Desk
 
-Prioritized backlog for the desk cut (site root `index.html`, currently **rev R · v16.1**). Scanner lives at `scanner.html`.
+Prioritized backlog for the **unified desk** (site root `index.html`, **rev R · v16.1** + scanner absorb).
 
 Doctrine: **meets reality on your click** — discovery/autoscan surfaces candidates; nothing mutates the trade book without an explicit click. Fail loudly when upstream data is missing or wrong.
 
@@ -50,10 +50,10 @@ OS notifications for confirmed / tagged / stopped when tab is backgrounded; Aler
 
 ## Site consolidation (2026-08-07)
 
-- **Canonical desk URL:** `/` (`index.html`) — no more dual front door
-- **Scanner:** `/scanner.html` with shared Desk · Scanner nav
-- **Legacy `/equity.html`:** client redirect to `/`
-- **Version freezes:** `archive/` (not linked from the product chrome)
+- **One product URL:** `/` (`index.html`) — desk + multi-name scan path
+- **Absorbed from scanner:** watchlist presets, scan progress bar, local-relay `/api/charts` batch, progressive ledger paint, 8d chart window when relay-fed
+- **Legacy `/equity.html` and `/scanner.html`:** client redirects to `/`
+- **Version freezes:** `archive/`
 
 ## Issue hygiene
 

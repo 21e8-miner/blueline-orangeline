@@ -15,11 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-# Consolidated cuts: desk is site root; scanner is /scanner.html
+# Unified single desk at site root (scanner/equity are legacy redirects)
 DESK = BASE / "index.html"
-SCANNER = BASE / "scanner.html"
-# legacy alias path (file is a redirect page on disk; local server serves desk directly)
-EQUITY = BASE / "equity.html"
 PORT = 8780
 CACHE_TTL = 25.0
 # Yahoo: "Only 8 days worth of 1m granularity data are allowed per request."
@@ -301,12 +298,10 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
 
-        # Desk is the site root (canonical). Scanner is a secondary cut.
-        if path in ("/", "/index.html", "/desk", "/desk.html", "/equity", "/equity.html"):
-            return self._send_file(DESK if DESK.exists() else SCANNER, "text/html; charset=utf-8")
-
-        if path in ("/scanner", "/scanner.html"):
-            return self._send_file(SCANNER if SCANNER.exists() else DESK, "text/html; charset=utf-8")
+        # Unified desk at root; legacy paths serve the same desk (redirect HTML also ok via static)
+        if path in ("/", "/index.html", "/desk", "/desk.html", "/equity", "/equity.html",
+                    "/scanner", "/scanner.html"):
+            return self._send_file(DESK, "text/html; charset=utf-8")
 
         # Archive + other local static assets (html/js/css/md only)
         if path.startswith("/") and ".." not in path:
@@ -375,20 +370,15 @@ def main():
         port = PORT + 1
         httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
-    desk_url = url
-    scanner_url = f"http://127.0.0.1:{port}/scanner"
     print("═" * 52)
     print("  BLUE LINE ⁄ ORANGE LINE — chart relay")
-    print(f"  desk         {desk_url}")
-    print(f"  scanner      {scanner_url}")
+    print(f"  desk         {url}")
     print(f"  chart        {url}api/chart?symbol=SPY")
+    print(f"  charts       {url}api/charts?symbols=SPY,QQQ")
     print("═" * 52)
-    open_url = desk_url
-    if "--scanner" in sys.argv:
-        open_url = scanner_url
     if "--no-open" not in sys.argv:
         try:
-            webbrowser.open(open_url)
+            webbrowser.open(url)
         except Exception:
             pass
     try:

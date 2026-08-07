@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>BLUE LINE ⁄ ORANGE LINE — Equity Desk · Bravias Financial</title>
+    <title>BLUE LINE ⁄ ORANGE LINE — Bravias Financial</title>
     <link rel="canonical" href="https://21e8-miner.github.io/blueline-orangeline/">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -732,32 +732,57 @@
                 transition-duration: 0s !important;
             }
         }
-        /* consolidated cut switcher */
-        nav.cut-nav {
+        /* watchlist presets + scan progress (absorbed from former scanner cut) */
+        .toolbar-row {
             display: flex;
-            justify-content: center;
-            gap: 6px;
             flex-wrap: wrap;
-            margin: 6px 0 2px;
+            align-items: center;
+            gap: 10px 16px;
+            padding: 8px 2px 4px;
+            border-bottom: 1px solid var(--hair);
+        }
+        .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+        .presets button {
             font-family: "IBM Plex Mono", monospace;
-            font-size: 11px;
-            letter-spacing: 0.1em;
+            font-size: 10.5px;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
-        }
-        nav.cut-nav a {
-            color: var(--faint);
-            text-decoration: none;
-            border: 1px solid var(--hair);
-            padding: 5px 12px;
             background: transparent;
+            color: var(--ink);
+            border: 1px solid var(--hair);
+            padding: 5px 10px;
+            cursor: pointer;
         }
-        nav.cut-nav a:hover { color: var(--ink); border-color: var(--ink); }
-        nav.cut-nav a.on {
-            color: var(--paper);
-            background: var(--ink);
-            border-color: var(--ink);
+        .presets button:hover { border-color: var(--ink); }
+        .hint-row {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 10.5px;
+            color: var(--faint);
+            letter-spacing: 0.04em;
         }
-        nav.cut-nav a .dim { opacity: 0.75; font-size: 10px; letter-spacing: 0.06em; }
+        .hint-row .kbd {
+            display: inline-block;
+            border: 1px solid var(--hair);
+            padding: 0 4px;
+            font-size: 10px;
+            margin: 0 1px;
+        }
+        .progress {
+            height: 3px;
+            background: var(--hair);
+            margin: 0 0 2px;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .progress.on { opacity: 1; }
+        .progress > i {
+            display: block;
+            height: 100%;
+            width: 0%;
+            background: var(--blue);
+            transition: width 0.15s linear;
+        }
     </style>
 </head>
 <body>
@@ -766,13 +791,9 @@
         <hr class="rule-blue">
         <div class="kicker">Bravias Financial · Quantitative Desk Instruments · Equities</div>
         <h1><span class="b">BLUE LINE</span><span class="slash">⁄</span><span class="o">ORANGE LINE</span></h1>
-        <nav class="cut-nav" aria-label="Instrument cut">
-            <a class="on" href="./" title="Full equity desk">Desk</a>
-            <a href="./scanner.html" title="Fast multi-name ledger">Scanner</a>
-        </nav>
         <div class="foliorow">
             <span id="folio-date">—</span>
-            <span>Vol. I · No. 5 · Desk Cut · Equities · rev R (the reading)</span>
+            <span>Vol. I · No. 5 · Unified desk · rev R (the reading)</span>
             <span><span id="wire" class="down">FEED: OFF</span> · <span id="folio-clock">— ET</span></span>
         </div>
         <hr class="rule-orange">
@@ -813,7 +834,19 @@
         <div class="ctl"><label>&nbsp;</label><button class="secondary" onclick="clearAllCache()" title="Clear all cached data">🗑</button></div>
     </div>
 
-    <div id="status">Idle. Press <b>Scan</b> or hit <span class="kb">S</span>. Uses 15+ auto-rotating CORS proxies with circuit-breaker recovery. Settings persist locally in this browser. Keyboard: <span class="kb">1–9</span> select row · <span class="kb">Enter</span> paper trade · <span class="kb">R</span> repoll · <span class="kb">C</span> clear cache · <span class="kb">D</span> dark mode · <span class="kb">F</span> focus detail.</div>
+    <div class="toolbar-row">
+        <div class="presets" id="presets" title="Replace the watchlist, then Scan">
+            <button type="button" class="preset" data-list="SPY QQQ IWM DIA">Index ETFs</button>
+            <button type="button" class="preset" data-list="AAPL MSFT AMZN GOOGL META NVDA TSLA">Mag 7</button>
+            <button type="button" class="preset" data-list="SPY QQQ AAPL MSFT AMZN GOOGL META NVDA TSLA AMD NFLX PLTR">Default 12</button>
+            <button type="button" class="preset" data-list="XLF XLE XLK XBI ARKK SOXL TQQQ SQQQ">Levered / sector</button>
+            <button type="button" class="preset" data-list="AAPL MSFT NVDA AMZN META GOOGL TSLA NFLX AMD AVGO ORCL CRM SMCI ARM TSM MU INTC QCOM SPY QQQ IWM DIA XLK XLF XLE">Desk universe</button>
+        </div>
+        <div class="hint-row"><span class="kbd">S</span> scan · <span class="kbd">1–9</span> row · <span class="kbd">Enter</span> paper · local relay batch when <code>server.py</code> is up</div>
+    </div>
+    <div class="progress" id="progress" aria-hidden="true"><i id="progbar"></i></div>
+
+    <div id="status">Idle. Press <b>Scan</b> or hit <span class="kb">S</span>. One unified desk (scanner multi-name path + journal/reading). Prefers local <code>python3 server.py</code> batch when available; otherwise CORS pool. Keyboard: <span class="kb">1–9</span> select row · <span class="kbd">Enter</span> paper · <span class="kb">R</span> repoll · <span class="kb">C</span> clear cache · <span class="kb">D</span> dark · <span class="kb">F</span> focus.</div>
 
     <table class="ledger">
         <thead><tr>
@@ -2268,11 +2301,105 @@
             opts); return { json: await res.json(), proxy }; }
         async function proxyText(url, timeoutMs, opts) { const { res, proxy } = await pooledFetch(url, timeoutMs,
             opts); return { text: await res.text(), proxy }; }
-        async function fetchYahoo(sym, range, race) { const url = YROOT + encodeURIComponent(sym) +
-                `?interval=1m&range=${range}&includePrePost=true&events=div%2Csplit`; const { json, proxy } = await proxyJson(url,
-                    16000, { race: !!race }); const r = json && json.chart && json.chart.result && json.chart.result[0]; if (!r ||
-                    !r.timestamp || !r.timestamp.length) throw new Error(proxy + ": empty chart payload"); return { bars: parseYahooBars(
-                    r), proxy }; }
+        /* Local chart relay (server.py) — batch multi-symbol when present (from scanner cut) */
+        let LOCAL_API = null; // null=unprobed, false=unavailable, string=base URL
+
+        async function probeLocalRelay() {
+            if (LOCAL_API === false) return null;
+            if (typeof LOCAL_API === "string") return LOCAL_API;
+            const candidates = [];
+            try {
+                if ((location.protocol === "http:" || location.protocol === "https:") &&
+                    (location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+                    candidates.push(location.origin);
+                }
+            } catch (e) {}
+            candidates.push("http://127.0.0.1:8780");
+            for (const base of candidates) {
+                try {
+                    const ctl = new AbortController();
+                    const to = setTimeout(() => ctl.abort(), 1800);
+                    const r = await fetch(base + "/api/health", { signal: ctl.signal, cache: "no-store" });
+                    clearTimeout(to);
+                    if (r.ok) { LOCAL_API = base; return base; }
+                } catch (e) {}
+            }
+            LOCAL_API = false;
+            return null;
+        }
+
+        async function fetchChartsBatch(syms, range) {
+            const base = await probeLocalRelay();
+            if (!base || !syms || !syms.length) return null;
+            try {
+                const ctl = new AbortController();
+                const to = setTimeout(() => ctl.abort(), 120000);
+                const r = await fetch(
+                    base + "/api/charts?symbols=" + encodeURIComponent(syms.join(",")) +
+                    "&interval=1m&range=" + encodeURIComponent(range || "8d"),
+                    { signal: ctl.signal, cache: "no-store" }
+                );
+                clearTimeout(to);
+                if (!r.ok) return null;
+                const j = await r.json();
+                return j && j.charts ? j : null;
+            } catch (e) {
+                console.warn("batch fail", e);
+                return null;
+            }
+        }
+
+        function setProgress(frac) {
+            const wrap = $("progress"), bar = $("progbar");
+            if (!wrap || !bar) return;
+            const f = Math.max(0, Math.min(1, frac || 0));
+            if (f <= 0) { wrap.classList.remove("on"); bar.style.width = "0%"; wrap.setAttribute("aria-hidden", "true"); return; }
+            wrap.classList.add("on");
+            wrap.setAttribute("aria-hidden", "false");
+            bar.style.width = Math.round(f * 100) + "%";
+        }
+
+        function applyPreset(list) {
+            if (!list) return;
+            $("watch").value = list;
+            try {
+                const cur = JSON.parse(localStorage.getItem("bl_settings_v1") || "{}");
+                cur.watch = list;
+                localStorage.setItem("bl_settings_v1", JSON.stringify(cur));
+            } catch (e) {}
+            toast("Watchlist preset applied — hit Scan");
+        }
+
+        async function fetchYahoo(sym, range, race) {
+            const rng = range || "8d";
+            // Prefer same-origin / local server.py relay when available
+            if (LOCAL_API === null) await probeLocalRelay();
+            if (LOCAL_API) {
+                try {
+                    const ctl = new AbortController();
+                    const to = setTimeout(() => ctl.abort(), 20000);
+                    const res = await fetch(
+                        LOCAL_API + "/api/chart?symbol=" + encodeURIComponent(sym) +
+                        "&interval=1m&range=" + encodeURIComponent(rng),
+                        { signal: ctl.signal, cache: "no-store" }
+                    );
+                    clearTimeout(to);
+                    if (res.ok) {
+                        const json = await res.json();
+                        const r = json && json.chart && json.chart.result && json.chart.result[0];
+                        if (r && r.timestamp && r.timestamp.length) {
+                            return { bars: parseYahooBars(r), proxy: "local/" + (json.source || "relay") };
+                        }
+                    }
+                } catch (e) { /* fall through to CORS pool */ }
+            }
+            const url = YROOT + encodeURIComponent(sym) +
+                `?interval=1m&range=${rng}&includePrePost=true&events=div%2Csplit`;
+            const { json, proxy } = await proxyJson(url, 16000, { race: !!race });
+            const r = json && json.chart && json.chart.result && json.chart.result[0];
+            if (!r || !r.timestamp || !r.timestamp.length) throw new Error(proxy + ": empty chart payload");
+            return { bars: parseYahooBars(r), proxy };
+        }
 
         /* ---------- cache ---------- */
         const CACHE_KEY = (sym) => `bl_cache_v2_${sym}`;
@@ -2799,19 +2926,40 @@
         function setErStatus() { $("erstatus").textContent = ER_NOTE;
             $("ernote").textContent = ER_NOTE; }
 
+        function installSymbol(sym, bars, proxy, label, loadMs) {
+            MODEL.set(sym, buildState(sym, bars, opts()));
+            META.set(sym, {
+                source: "yahoo/" + proxy,
+                loadMs: loadMs || 0,
+                barsN: bars.length,
+                lastTickMs: Date.now(),
+                msgCount: 0,
+                status: label || "ok"
+            });
+        }
+
         async function loadSymbol(sym, label, race) {
             const t1 = performance.now();
             let bars = null,
                 proxy = null;
             const cached = cacheGet(sym);
-            if (cached && cached.bars && cached.bars.length) { bars = cached.bars;
-                proxy = `cache · ${cached.ageMin}m old`; } else { const r = await fetchYahoo(sym, "5d", race);
+            if (cached && cached.bars && cached.bars.length) {
+                bars = cached.bars;
+                proxy = `cache · ${cached.ageMin}m old`;
+            } else {
+                const r = await fetchYahoo(sym, "8d", race);
                 bars = r.bars;
                 proxy = r.proxy;
-                cacheSet(sym, bars); }
-            MODEL.set(sym, buildState(sym, bars, opts()));
-            META.set(sym, { source: "yahoo/" + proxy, loadMs: Math.round(performance.now() - t1), barsN: bars.length,
-                lastTickMs: Date.now(), msgCount: 0, status: label || "ok" });
+                cacheSet(sym, bars);
+            }
+            installSymbol(sym, bars, proxy, label, Math.round(performance.now() - t1));
+        }
+
+        function chartResultFromBatchItem(item) {
+            if (!item || item.error) return null;
+            if (item.chart && item.chart.result && item.chart.result[0]) return item.chart.result[0];
+            if (item.result && item.result[0]) return item.result[0];
+            return null;
         }
 
         async function autoEarnings(symsSet) {
@@ -2862,12 +3010,20 @@
                     "Watchlist is empty.", true);
                 SCANNING = false;
                 $("scanbtn").disabled = false; return; }
-            setStatus("Probing proxy pool…"); const pool = await probePool(); if (!pool.healthy) { setStatus(
-                    `All proxies down — ${poolSummary().line}. The reliable fix is a personal relay in MY PROXY (recipe at page bottom). Note: corsproxy.io free tier works only when this page is served from localhost.`,
+            setProgress(0.02);
+            // Local relay (server.py) unlocks batch multi-symbol; CORS pool still used as fallback
+            LOCAL_API = null;
+            const localBase = await probeLocalRelay();
+            setStatus(localBase ? `Local relay ${localBase} — probing optional CORS pool…` : "Probing proxy pool…");
+            const pool = await probePool();
+            if (!localBase && !pool.healthy) { setStatus(
+                    `All feeds down — ${poolSummary().line}. Run <code>python3 server.py</code> in this folder, or set MY PROXY. corsproxy.io free tier works only from localhost.`,
                     true);
                 SCANNING = false;
-                $("scanbtn").disabled = false; return; }
-            setStatus(`${poolSummary().line}. Loading ${syms.length} symbols…`);
+                $("scanbtn").disabled = false;
+                setProgress(0);
+                return; }
+            setStatus((localBase ? `Local relay + ${poolSummary().line}` : poolSummary().line) + `. Loading ${syms.length} symbols…`);
             ER_SET = parseEarnings();
             ER_AUTO = null;
             ER_NOTE = "ER autoscan: running…";
@@ -2881,26 +3037,100 @@
                 ER_NOTE = r.note;
                 setErStatus();
                 mergeErIntoUI(); if (!SCANNING) { renderLedger();
-                    renderProv(); } })(); let done = 0,
-                nextIdx = 0; async function loadWorker() { while (true) { const my = nextIdx++; if (my >= syms.length)
-                        return; const sym = syms[my]; try { await loadSymbol(sym, null, false); } catch (e) { MODEL.set(sym, { sym,
-                            error: e.message });
+                    renderProv(); } })();
+            function paintPartial() {
+                renderLedger();
+                renderProv();
+            }
+            let done = 0, usedBatch = false;
+            // Fast path: multi-symbol batch via local relay (scanner absorb)
+            if (localBase) {
+                setStatus(`Batch-fetching ${syms.length} symbols via local relay…`);
+                const batch = await fetchChartsBatch(syms, "8d");
+                if (batch && batch.charts) {
+                    usedBatch = true;
+                    const bt0 = performance.now();
+                    for (let i = 0; i < syms.length; i++) {
+                        const sym = syms[i];
+                        const item = batch.charts[sym];
+                        try {
+                            const r0 = chartResultFromBatchItem(item);
+                            if (!r0 || !r0.timestamp || !r0.timestamp.length)
+                                throw new Error((item && item.error) || "missing from batch");
+                            const bars = parseYahooBars(r0);
+                            cacheSet(sym, bars);
+                            installSymbol(sym, bars, "batch/" + (item.source || "relay"), "ok",
+                                item.elapsed_ms || Math.round(performance.now() - bt0));
+                        } catch (e) {
+                            MODEL.set(sym, { sym, error: e.message || String(e) });
+                            META.set(sym, { source: "batch", loadMs: 0, barsN: 0, lastTickMs: null, msgCount: 0,
+                                status: "FETCH FAILED: " + (e.message || e) });
+                        }
+                        done++;
+                        setProgress(done / syms.length);
+                        if (done === 1 || done % 3 === 0 || done === syms.length) {
+                            paintPartial();
+                            setStatus(`Batch loaded ${done}/${syms.length}…`);
+                        }
+                    }
+                }
+            }
+            if (!usedBatch) {
+                done = 0;
+                let nextIdx = 0;
+                async function loadWorker() {
+                    while (true) {
+                        const my = nextIdx++;
+                        if (my >= syms.length) return;
+                        const sym = syms[my];
+                        try { await loadSymbol(sym, null, false); }
+                        catch (e) {
+                            MODEL.set(sym, { sym, error: e.message });
+                            META.set(sym, { source: "—", loadMs: 0, barsN: 0, lastTickMs: null, msgCount: 0,
+                                status: "FETCH FAILED: " + e.message });
+                        }
+                        done++;
+                        setProgress(done / syms.length);
+                        setStatus(`Loaded ${done}/${syms.length}…`);
+                        if (done === 1 || done % 3 === 0 || done === syms.length) paintPartial();
+                    }
+                }
+                const workers = Array.from({ length: Math.min(localBase ? 6 : 4, syms.length) }, loadWorker);
+                if (needSpy) {
+                    workers.push((async () => {
+                        try {
+                            const r = await fetchYahoo("SPY", "8d", true);
+                            SPY = buildState("SPY", r.bars, opts());
+                        } catch (e) { SPY = null; }
+                    })());
+                }
+                await Promise.all(workers);
+            } else if (needSpy) {
+                try {
+                    const r = await fetchYahoo("SPY", "8d", true);
+                    SPY = buildState("SPY", r.bars, opts());
+                } catch (e) { SPY = null; }
+            }
+            for (const attempt of [1, 2]) {
+                const failed = ORDER.filter(s => MODEL.get(s) && MODEL.get(s).error);
+                if (!failed.length) break;
+                const backoffMs = attempt === 1 ? 4000 : 9000;
+                setStatus(`${failed.length} failed on pass ${attempt} — waiting ${Math.round(backoffMs/1000)}s…`);
+                await new Promise(r => setTimeout(r, backoffMs));
+                for (const sym of failed) {
+                    try { await loadSymbol(sym, `ok (retry ${attempt})`, false); }
+                    catch (e) {
+                        MODEL.set(sym, { sym, error: e.message });
                         META.set(sym, { source: "—", loadMs: 0, barsN: 0, lastTickMs: null, msgCount: 0,
-                            status: "FETCH FAILED: " + e.message }); }
-                    done++;
-                    setStatus(`Loaded ${done}/${syms.length}…`); } } const workers = Array.from({ length: Math.min(4, syms
-                    .length) }, loadWorker); if (needSpy) { workers.push((async() => { try { const r = await fetchYahoo("SPY",
-                            "5d", true);
-                        SPY = buildState("SPY", r.bars, opts()); } catch (e) { SPY = null; } })()); } await Promise
-                .all(workers); for (const attempt of [1, 2]) { const failed = ORDER.filter(s => MODEL.get(s) && MODEL.get(s)
-                    .error); if (!failed.length) break; const backoffMs = attempt === 1 ? 4000 : 9000;
-                setStatus(`${failed.length} failed on pass ${attempt} — waiting ${Math.round(backoffMs/1000)}s…`); await new Promise(
-                    r => setTimeout(r, backoffMs)); for (const sym of failed) { try { await loadSymbol(sym,
-                            `ok (retry ${attempt})`, false); } catch (e) { MODEL.set(sym, { sym, error: e.message });
-                        META.set(sym, { source: "—", loadMs: 0, barsN: 0, lastTickMs: null, msgCount: 0,
-                            status: `FETCH FAILED (after ${attempt} retr${attempt>1?"ies":"y"}): ` + e.message }); } await new Promise(
-                        r => setTimeout(r, 300)); } } const ms = Math.round(performance.now() - t0); try { await erPromise; } catch (
+                            status: `FETCH FAILED (after ${attempt} retr${attempt>1?"ies":"y"}): ` + e.message });
+                    }
+                    await new Promise(r => setTimeout(r, 300));
+                }
+                paintPartial();
+            }
+            const ms = Math.round(performance.now() - t0); try { await erPromise; } catch (
                 e) {} for (const [s, m] of MODEL) if (!m.error) PREVSTATE.set(s, m.stateInfo.txt);
+            setProgress(1);
             renderLedger();
             renderProv(); const ok = [...MODEL.values()].filter(m => !m.error);
             $("csvbtn").disabled = ok.length === 0; const totalBars = [...META.values()].reduce((a, x) => a + (x.barsN || 0), 0); if (
@@ -2918,9 +3148,10 @@
                 startRepoll();
                 setTimeout(deepBackfill, 4000);
             if ([...META.values()].some(x => /cache/.test(x.source)) && !/CLOSED/.test(phaseOf(nowET()))) repoll(); } else setStatus("All fetches failed — see Provenance.", true);
-            $("genstamp").textContent = new Date().toISOString() + " · load " + ms + " ms";
+            $("genstamp").textContent = new Date().toISOString() + " · load " + ms + " ms" + (usedBatch ? " · batch" : "");
             SCANNING = false;
             $("scanbtn").disabled = false;
+            setTimeout(() => setProgress(0), 700);
             toast(`Scan complete · ${ok.length}/${syms.length} loaded`);
             (function maybeMorningLine(){
                 const p = phaseOf(nowET());
@@ -3399,6 +3630,19 @@
         window.addEventListener("resize", () => { if (SELECTED) scheduleDetail(); });
         setPoolNote();
         renderProxyHealth();
+        (function initPresets() {
+            const box = $("presets");
+            if (!box) return;
+            box.addEventListener("click", (e) => {
+                const btn = e.target.closest("button.preset");
+                if (!btn) return;
+                applyPreset(btn.getAttribute("data-list") || "");
+            });
+        })();
+        // Non-blocking local-relay probe so the first Scan can batch
+        probeLocalRelay().then((b) => {
+            if (b) setStatus(`Idle. Local relay ready at <code>${b}</code> — Scan will batch multi-symbol when possible. Press <b>Scan</b> or <span class="kb">S</span>.`);
+        }).catch(() => {});
     </script>
 </body>
 </html>
