@@ -853,6 +853,7 @@
             <th title="Data freshness">⦿</th>
             <th>Ticker</th>
             <th title="Grade · Signal state">Grade · State</th>
+            <th title="Clock time of confirmation bar (America/New_York)">Trig ET</th>
             <th title="09:30 open vs prior RTH close">Gap</th>
             <th>Last</th>
             <th title="Distance to next decisive level">Next %</th>
@@ -861,7 +862,7 @@
             <th title="Open/realized P&L in R units">P&L (R)</th>
             <th title="Paper trade status">Paper</th>
         </tr></thead>
-        <tbody id="rows"><tr><td colspan="10" class="dim" style="text-align:left">No data fetched yet. Press <b>Scan</b> or hit <span class="kb">S</span>.</td></tr></tbody>
+        <tbody id="rows"><tr><td colspan="11" class="dim" style="text-align:left">No data fetched yet. Press <b>Scan</b> or hit <span class="kb">S</span>.</td></tr></tbody>
     </table>
 
     <section id="detail">
@@ -1260,6 +1261,22 @@
 
         function trigPhase(mins) { return mins < RTH_OPEN ? "pre" : (mins < 690 ? "am" : "pm"); }
 
+        /** Clock time of the confirmation bar (ET). */
+        function trigClock(S) {
+            const st = S && S.st;
+            if (!st || st.trig == null || !S.bars || !S.bars[st.trig]) return null;
+            const b = S.bars[st.trig];
+            return {
+                hm: b.hm,
+                d: b.d,
+                mins: b.mins,
+                phase: trigPhase(b.mins),
+                label: b.hm + " ET",
+                short: b.hm,
+                full: b.d + " " + b.hm + " ET · " + trigPhase(b.mins)
+            };
+        }
+
         function stateOf(S, opts) {
             const st = S.st;
             if (!S.devOK) return { txt: S.gapProvisional ? "NO GAP (pre)" : "NO GAP", cls: "st-none" };
@@ -1269,12 +1286,31 @@
                 if (st.phase === "BEYOND") return { txt: `FIRST BREAK ${st.run}/${opts.K}`, cls: "st-break" };
                 return { txt: `FAKEOUT ×${st.fake}`, cls: "st-fake" };
             }
-            if (st.noRunway) return { txt: "CONFIRMED · NO RUNWAY", cls: "st-none" };
-            if (st.tagged != null) return { txt: S.dir > 0 ? "TAGGED ✓ short" : "TAGGED ✓ long", cls: "st-tag" };
-            if (st.stopped != null) return { txt: "STOPPED ✕", cls: "st-err" };
+            const tc = trigClock(S);
+            const at = tc ? (" @ " + tc.hm) : "";
+            if (st.noRunway) return { txt: "CONFIRMED · NO RUNWAY" + at, cls: "st-none" };
+            if (st.tagged != null) {
+                const tagHm = S.bars[st.tagged] ? S.bars[st.tagged].hm : null;
+                return {
+                    txt: (S.dir > 0 ? "TAGGED ✓ short" : "TAGGED ✓ long") +
+                        (tc ? " · trig " + tc.hm : "") +
+                        (tagHm ? " · tag " + tagHm : ""),
+                    cls: "st-tag"
+                };
+            }
+            if (st.stopped != null) {
+                const stopHm = S.bars[st.stopped] ? S.bars[st.stopped].hm : null;
+                return {
+                    txt: "STOPPED ✕" + (tc ? " · trig " + tc.hm : "") + (stopHm ? " · " + stopHm : ""),
+                    cls: "st-err"
+                };
+            }
             const late = st.late ? " <span class='st-late'>LATE</span>" : "";
-            return { txt: (st.fake > 0 ? "FSB " : "") + "CONFIRMED " + (S.dir > 0 ? "▼" : "▲") + " · " + trigPhase(S.bars[st
-                    .trig].mins) + late, cls: S.dir > 0 ? "st-conf" : "st-confup" };
+            return {
+                txt: (st.fake > 0 ? "FSB " : "") + "CONFIRMED " + (S.dir > 0 ? "▼" : "▲") +
+                    " · " + (tc ? tc.hm + " " : "") + (tc ? tc.phase : trigPhase(S.bars[st.trig].mins)) + late,
+                cls: S.dir > 0 ? "st-conf" : "st-confup"
+            };
         }
 
         function gradeOf(S, opts) {
@@ -3318,10 +3354,16 @@
                 '<span class="paperflag">PAPER</span>' : ""; const pnl = S.capR != null ? ((S.capR > 0 ? "+" : "") + S.capR
                     .toFixed(2) + "R" + (st.tagged != null ? "" : (st.stopped != null ? " ✕" :
                         ' <span class="dim" style="font-style:italic">o</span>'))) : "—"; const paperTxt = pt ? paperStatus(S
-                .sym) : "—"; return (
+                .sym) : "—";
+            const tc = trigClock(S);
+            const trigCell = tc
+                ? `<span class="mono" title="${tc.full}">${tc.hm}</span><span class="dim"> ${tc.phase}</span>`
+                : `<span class="dim">—</span>`;
+            return (
                 `<td class="pulse"><span class="dot"></span><div class="srcflag age">—</div></td>` +
                 `<td>${S.sym}${er}${paper}</td>` +
                 `<td class="state"><span class="grade ${gradeCls(S.grade)}">${S.grade}</span><span class="${S.stateInfo.cls}">${S.stateInfo.txt}</span></td>` +
+                `<td class="trigc">${trigCell}</td>` +
                 `<td class="dsig ${cls(S.gapPct)}">${pct(S.gapPct,true)}<span class="dim"> · ${S.devSigma!=null?S.devSigma.toFixed(1)+"σ":"–"}</span></td>` +
                 `<td class="lastc">${f2(S.last.c)}</td>` +
                 `<td class="nextc">${nextLbl}</td>` +
@@ -3334,7 +3376,7 @@
             tb.innerHTML = "";
             ROWREF = new Map(); const sorted = rankSort([...MODEL.values()]); for (const S of sorted) { const tr = document
                     .createElement("tr"); if (S.sym === SELECTED) tr.className = "sel"; if (S.error) { tr.innerHTML =
-                    `<td class="pulse"><span class="dot"></span></td><td>${S.sym}</td><td class="state st-err" colspan="8">— no data — ${S.error} <span class="dim" style="font-style:italic">(click to retry)</span></td>`;
+                    `<td class="pulse"><span class="dot"></span></td><td>${S.sym}</td><td class="state st-err" colspan="9">— no data — ${S.error} <span class="dim" style="font-style:italic">(click to retry)</span></td>`;
                     tr.addEventListener("click", async() => { tr.cells[2].innerHTML =
                         "retrying…"; try { await loadSymbol(S.sym, "ok (manual retry)", true);
                         maybeAlert(S.sym); } catch (e) { MODEL.set(S.sym, { sym: S.sym, error: e.message }); const x = META
@@ -3389,12 +3431,17 @@
         function renderDetail() { const S = SELECTED ? MODEL.get(SELECTED) : null; const sec = $("detail"); if (!S || S.error) { sec
                 .style.display = "none"; return; }
             sec.style.display = "block";
-            $("dtitle").textContent = `${S.sym} — ${S.d1} → ${S.d0} · ${S.stateInfo.txt}`;
+            const tcTitle = trigClock(S);
+            $("dtitle").textContent = `${S.sym} — ${S.d1} → ${S.d0} · ${S.stateInfo.txt}` +
+                (tcTitle ? ` · trig ${tcTitle.hm} ET` : "");
             drawChart(replayView(S) || S); const st = S.st,
                 h = S.hist || {}; const big = (k, v, c) =>
                 `<div class="bigrow"><span class="k">${k}</span><span class="v ${c||""}">${v}</span></div>`; let html =
                 `<h3><span class="grade ${gradeCls(S.grade)}" style="width:auto;margin-right:8px">Grade ${S.grade}</span>${S.sym}${ER_SET.has(S.sym)?' <span class="erflag">ER</span>':""}</h3>`;
-            if (st.trig != null) { html += big("Entry", f2(st.entry), "entry") + big("Stop", f2(st.stopPx) +
+            if (st.trig != null) {
+                const tc = trigClock(S);
+                html += big("Trigger time", tc ? tc.full + (st.late ? " · LATE" : "") : "—", "entry") +
+                    big("Entry", f2(st.entry), "entry") + big("Stop", f2(st.stopPx) +
                     ` <span class="dim" style="font-size:10px">(${f2(st.riskPct)}%)</span>`, "stop") + big(
                     "Target (orange)", f2(st.target) +
                     ` <span class="dim" style="font-size:10px">(${f2(st.runwayPct)}%)</span>`, "target") + big("R at trigger",
@@ -3410,7 +3457,7 @@
             html +=
                 `<div class="smallrows">` +
                 `gap ${pct(S.gapPct,true)}${S.gapProvisional?" (pre)":""} (${S.devSigma!=null?S.devSigma.toFixed(1)+"σ":"–"}) · trap ${S.trapPct!=null?S.trapPct.toFixed(0)+"%":"–"} · rvol ${S.rvol!=null?S.rvol.toFixed(2)+"×":"–"}${st.late?" · <span class='st-late'>LATE DAY</span>":""}<br>` +
-                `first break ${st.firstBreak!=null?S.bars[st.firstBreak].hm:"—"} · fakes ${S.devOK?st.fake:"—"} · trig ${st.trig!=null?S.bars[st.trig].hm+" "+trigPhase(S.bars[st.trig].mins):"—"} · tag ${st.tagged!=null?S.bars[st.tagged].hm:"—"} · stop ${st.stopped!=null?S.bars[st.stopped].hm:"—"}<br>` +
+                `first break ${st.firstBreak!=null?S.bars[st.firstBreak].hm:"—"} · fakes ${S.devOK?st.fake:"—"} · <b>trig ${(function(){const t=trigClock(S);return t?t.full:"—";})()}</b> · tag ${st.tagged!=null?S.bars[st.tagged].hm:"—"} · stop ${st.stopped!=null?S.bars[st.stopped].hm:"—"}<br>` +
                 (function(){
                     const fc = filterCompatible(journalGet(S.sym).filter(r => r.d !== S.d0), paramSig(opts()));
                     const J = histFromRecords(fc.keep);
