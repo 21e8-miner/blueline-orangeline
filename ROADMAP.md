@@ -47,3 +47,16 @@ OS notifications for confirmed / tagged / stopped when tab is backgrounded; Aler
 - Letting sequential evidence / anytime capital change live trade rules (observation only)
 - Invented OHLC when a relay fails
 - Treating KM ticket copy, morning line, or the reading as signals rather than posture narration
+
+## Issue hygiene
+
+- **#1 Gapper discovery** and **#2 Desk notifications** closed 2026-08-07 as shipped (see above). Do not reopen unless regression.
+
+## Next optional (post rev R · v16.1)
+
+Prioritized only when the desk needs more surface area — not blocking use of equity.html:
+
+1. **Relay packaging** — one-command local relay (`server.py`) for non-technical desk users (installer / double-click start), so public CORS proxies are never the default path.
+2. **Journal export pack** — single download (JSON + day notes + Edge reading snapshot) for end-of-week review without opening the browser store.
+3. **Analog recall UI** — surface prior journaled days with similar gap/K/session shape next to the live ticket (context only; no auto-fill of rules).
+4. **Regression watch** — keep delivery-chaos + parameter fuzz as a pre-release checklist when bumping past v16.1; no new features without both green.
